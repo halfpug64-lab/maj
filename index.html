@@ -1394,6 +1394,15 @@ body.table-view .seat-top .plate{flex-wrap:nowrap}body.table-view .plate .pname{
   body .topbar{padding-top:calc(env(safe-area-inset-top,0px) + 14px)}
   body #splash{padding-top:calc(env(safe-area-inset-top,0px) + 38px)}
 }
+/* iPhone Duo closed: the side status rail leaves about 380 points, too narrow for the logo, scores and seven buttons in one row */
+@media (max-width:480px){
+  body.table-view .bar-in{flex-wrap:nowrap;column-gap:4px;padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px))}
+  body.table-view .brand{display:none}
+  body.table-view .scores{margin-left:0;gap:2px;flex:0 1 auto;min-width:0}
+  body.table-view .chip{padding:1px 4px 1px 1px;gap:2px}
+  body.table-view .tools{gap:3px;margin-left:auto}
+  body.table-view .tools .btn{padding:5px}
+}
 </style>
 <script>
 // Some iPads and phones leave a strip beside the page (where the side status bar sits) that only shows the page's base color.
