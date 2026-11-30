@@ -332,21 +332,18 @@ body.tv .zone.fit .meld.closed{flex-direction:row;padding:3px 5px;gap:5px}body.t
 @media(max-width:360px){.top h1{display:none}}
 </style>
 <script>
-// Some iPads and phones leave a strip beside the page (where the side status bar sits) that only shows the page's base color.
-// Match that strip to whatever is on screen at the right edge: the start screen's gradient while it's up, the table otherwise.
+// Some iPads and phones (iPhone Duo) leave a strip beside the page, by the side status bar, that only shows the page's background.
+// During a game that background is the table, so it runs edge to edge. While the start screen is up, give the page
+// the start screen's own gradient underneath, so the strip continues it instead of showing a flat bar.
 (function(){
-  function cols(el){var m=getComputedStyle(el).backgroundImage.match(/radial-gradient\([^]*?(rgba?\([^)]*\))[^]*?(rgba?\([^)]*\))\s*\)/);return m?[m[1],m[2]]:null}
-  function rgb(s){var n=s.match(/[\d.]+/g).map(Number);return n.slice(0,3)}
-  function edge(){var root=document.documentElement,el=document.querySelector('#start');
+  function opaque(s){return s.replace(/rgba\(([^,]+),([^,]+),([^,]+),[^)]*\)/g,'rgb($1,$2,$3)')}
+  function edge(){var el=document.querySelector('#start'),b=document.body;if(!b)return;
     var on=el&&!el.hidden&&!el.classList.contains('hide');
-    if(!on){root.style.backgroundColor='';return}
-    var c=cols(el);if(!c){root.style.backgroundColor=getComputedStyle(el).backgroundColor||'';return}
-    // the gradient is a 900x620 ellipse centered at 50% 38%; read it where it meets the side edges, halfway down
-    var w=innerWidth,h=innerHeight,t=Math.min(1,Math.hypot((w/2)/900,(h*.12)/620));
-    var a=rgb(c[0]),b=rgb(c[1]),m=a.map(function(v,i){return Math.round(v+(b[i]-v)*t)});
-    root.style.backgroundColor='rgb('+m.join(',')+')'}
+    if(!on){b.style.removeProperty('background');return}
+    var bg=getComputedStyle(el).backgroundImage,m=bg.match(/radial-gradient\([^]*\)\s*$/);if(!m)return;
+    var g=opaque(m[0]),cols=g.match(/rgb\([^)]*\)/g);
+    b.style.setProperty('background',g+' '+(cols?cols[cols.length-1]:''),'important')}
   var q=0;function soon(){cancelAnimationFrame(q);q=requestAnimationFrame(edge)}
-  addEventListener('resize',soon);
   document.addEventListener('DOMContentLoaded',function(){var el=document.querySelector('#start');edge();
     var mo=new MutationObserver(soon);if(el)mo.observe(el,{attributes:true,attributeFilter:['class','hidden']});mo.observe(document.body,{attributes:true,attributeFilter:['class']})});
 })();
