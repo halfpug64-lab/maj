@@ -1,6 +1,33 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>
+// Problems you can see: any error while the page loads or runs shows in a red box, with the file and line,
+// so a screenshot says what broke. Open the page with ?debug=1 to also see where each tap lands.
+window.__errs=[];
+(function(){
+  var dbg=/[?&]debug=1/.test(location.search);
+  function box(){var d=document.getElementById('diagbox');if(d)return d;if(!document.body)return null;
+    d=document.createElement('div');d.id='diagbox';d.setAttribute('role','alert');
+    d.style.cssText='position:fixed;left:8px;right:8px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:2147483647;max-height:45vh;overflow:auto;background:#5b1717;color:#fff;border:1px solid #ff9e9e;border-radius:12px;padding:8px 10px;font:600 12px/1.35 -apple-system,system-ui,sans-serif;white-space:pre-wrap;pointer-events:auto';
+    d.onclick=function(){if(!dbg)d.remove()};document.body.appendChild(d);return d}
+  function show(){var d=box();if(!d){document.addEventListener('DOMContentLoaded',show);return}
+    d.textContent=(window.__errs.length?'Something went wrong (tap to hide):\n'+window.__errs.slice(-6).join('\n'):'')+(dbg?'\n'+window.__dbg:'')}
+  function add(m){if(window.__errs.indexOf(m)<0)window.__errs.push(m);show()}
+  window.__problem=add;
+  addEventListener('error',function(e){if(!e||!(e.message||e.error))return;
+    add((e.message||String(e.error))+(e.filename?' ('+e.filename.split('/').pop().split('?')[0]+' line '+e.lineno+')':''))});
+  addEventListener('unhandledrejection',function(e){var r=e&&e.reason;add('Promise: '+((r&&r.message)||r))});
+  addEventListener('load',function(){setTimeout(function(){if(!window.__booted)add("The game didn't finish loading, so buttons won't work.")},400)});
+  if(dbg){window.__dbg='debug: '+innerWidth+'x'+innerHeight+' screen '+screen.width+'x'+screen.height;
+    addEventListener('pointerdown',function(e){var t=document.elementFromPoint(e.clientX,e.clientY),vv=window.visualViewport;
+      var dot=document.createElement('i');dot.style.cssText='position:fixed;z-index:2147483646;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#ff3b30;pointer-events:none;left:'+e.clientX+'px;top:'+e.clientY+'px';document.body.appendChild(dot);setTimeout(function(){dot.remove()},1500);
+      window.__dbg='debug: '+innerWidth+'x'+innerHeight+' screen '+screen.width+'x'+screen.height+(vv?' vv '+Math.round(vv.width)+'x'+Math.round(vv.height)+' @'+Math.round(vv.offsetLeft)+','+Math.round(vv.offsetTop):'')+
+        '\ntap '+Math.round(e.clientX)+','+Math.round(e.clientY)+' '+e.pointerType+' on '+(t?(t.id?'#'+t.id:t.tagName.toLowerCase()+(t.className&&t.className.baseVal===undefined?'.'+String(t.className).split(' ')[0]:'')):'nothing')+(window.__booted?' · loaded':' · NOT loaded');show()},true);
+    document.addEventListener('DOMContentLoaded',show)}
+})();
+</script>
+
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>American Mah Jongg · NYC</title>
@@ -3716,11 +3743,11 @@ $('#btnNew').onclick=askNew;
 $('#btnStart').onclick=startFromSplash;
 // a problem the player can see and send a screenshot of, instead of a button that silently does nothing
 let problemShown=false;
-function showProblem(e){if(problemShown)return;problemShown=true;const m=(e&&(e.message||e.reason&&e.reason.message||e.reason))||String(e);
+function showProblem(e){if(window.__problem){window.__problem((e&&e.message)||String(e));return}if(problemShown)return;problemShown=true;const m=(e&&(e.message||e.reason&&e.reason.message||e.reason))||String(e);
   const d=document.createElement('div');d.className='problem';d.setAttribute('role','alert');
   d.innerHTML='<b>Something went wrong.</b> <span></span> <button type="button">OK</button>';d.querySelector('span').textContent=String(m).slice(0,160);
   d.querySelector('button').onclick=()=>{d.remove();problemShown=false};document.body.appendChild(d)}
-addEventListener('error',e=>showProblem(e.error||e));addEventListener('unhandledrejection',e=>showProblem(e));
+
 $('#btnSettings').onclick=showSettings;
 $('#btnMP').onclick=openMultiplayer;
 $('#splashMPForm').innerHTML=mpFormHTML('sp');bindMpForm('sp');
@@ -3803,6 +3830,7 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had)return;if(phase==='idle'||phase==='over')location.reload();else toast('An update is ready. It loads next time you open the game.')});
 }
 render();
+window.__booted=true;
 </script>
 </body>
 </html>
