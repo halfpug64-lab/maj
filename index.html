@@ -373,6 +373,10 @@ code{background:#efe4c8;padding:1px 5px;border-radius:4px}
 #splash{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px));
   background:radial-gradient(900px 620px at 50% 38%,rgba(20,52,76,.96),rgba(4,9,14,.985));transition:opacity .6s,visibility .6s}
 #splash.hide{opacity:0;visibility:hidden}
+/* iPhone Duo open (or any tall sideways screen): the phone reserves the whole right edge for its side status bar,
+   but the clock only sits in the top corner. The start screen is centered, so keep its sides even instead of
+   pushing everything left. Regular phones held sideways are under 500 points tall and keep the inset (their camera cutout is mid-edge). */
+@media (min-width:600px) and (orientation:landscape) and (min-height:500px){#splash{padding-left:16px;padding-right:16px}}
 .problem{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:10001;max-width:min(92vw,520px);background:#5b1717;color:#fff;border:1px solid #ff9e9e;border-radius:14px;padding:10px 12px;font:600 14px/1.35 Inter,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 .problem button{margin-left:6px;border:0;border-radius:8px;padding:4px 10px;background:#fff;color:#5b1717;font-weight:800}
 .fan{position:relative;width:300px;max-width:100%;height:132px;margin-bottom:26px}
