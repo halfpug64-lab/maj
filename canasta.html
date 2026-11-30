@@ -246,6 +246,8 @@ body.tv .top{position:relative;flex:none}
 body.tv main{flex:1;min-height:0;width:100%;max-width:1500px;grid-template-rows:auto minmax(0,1fr) auto;padding:8px 12px;gap:8px;--cw:clamp(34px,min(6.6vw,8.4vh),70px)}
 body.tv #s2{padding:4px 10px}body.tv #s2 .backs i{height:calc(var(--cw)*.45);width:calc(var(--cw)*.32)}
 body.tv #s1,body.tv #s3{justify-content:center}
+/* iPhone Duo open: keep the right-hand player clear of the side status bar's clock and Wi-Fi */
+body.tv #s3{margin-top:calc(min(env(safe-area-inset-right,0px),1px)*60)}
 body.tv .mid{display:grid;grid-template-rows:minmax(0,1fr) auto auto minmax(0,1fr);gap:6px;min-height:0}
 body.tv .zone{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-top:6px}
 body.tv .zone h3{position:sticky;top:-6px;z-index:6;margin:-6px -10px 4px;padding:6px 10px 4px;background:color-mix(in srgb,var(--felt-dk) 85%,transparent)}
