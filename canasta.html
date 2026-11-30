@@ -98,6 +98,8 @@ body.light .warn7{color:#9b1c2c}
 .start{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:24px 16px;text-align:center;
   background:radial-gradient(900px 620px at 50% 38%,color-mix(in srgb,var(--felt) 96%,transparent),color-mix(in srgb,var(--felt-dk) 99%,#000))}
 .start[hidden]{display:none}
+.problem{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:10001;max-width:min(92vw,520px);background:#5b1717;color:#fff;border:1px solid #ff9e9e;border-radius:14px;padding:10px 12px;font:600 14px/1.35 Inter,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.problem button{margin-left:6px;border:0;border-radius:8px;padding:4px 10px;background:#fff;color:#5b1717;font-weight:800}
 .startbox{max-width:520px;display:flex;flex-direction:column;align-items:center;gap:10px}
 .start h2{margin:6px 0 0;font:700 clamp(36px,8vw,62px)/1.05 var(--display);color:var(--accent)}
 .start h2 .beta{font-size:clamp(10px,1.8vw,14px);padding:4px 7px;top:-.7em}
@@ -443,6 +445,12 @@ function newHand(){
   startTurn();
 }
 let logs=[];function log(m){logs.unshift(m);logs=logs.slice(0,3);logMsg=m}
+let problemShown=false;
+function showProblem(e){if(problemShown)return;problemShown=true;const m=(e&&(e.message||e.reason&&e.reason.message||e.reason))||String(e);
+  const d=document.createElement('div');d.className='problem';d.setAttribute('role','alert');
+  d.innerHTML='<b>Something went wrong.</b> <span></span> <button type="button">OK</button>';d.querySelector('span').textContent=String(m).slice(0,160);
+  d.querySelector('button').onclick=()=>{d.remove();problemShown=false};document.body.appendChild(d)}
+addEventListener('error',e=>showProblem(e.error||e));addEventListener('unhandledrejection',e=>showProblem(e));
 function toast(m){document.querySelectorAll('.toast').forEach(t=>t.remove());const d=document.createElement('div');d.className='toast';d.textContent=m;
   const c=document.querySelector('#center');const r=c&&c.getBoundingClientRect();if(r&&r.height&&r.bottom>0&&r.top<innerHeight)d.style.top=Math.max(70,Math.min(innerHeight-120,r.top+r.height/2))+'px';
   document.body.appendChild(d);setTimeout(()=>d.remove(),Math.min(4200,1800+m.length*25))}

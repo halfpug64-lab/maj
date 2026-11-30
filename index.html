@@ -346,6 +346,8 @@ code{background:#efe4c8;padding:1px 5px;border-radius:4px}
 #splash{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px));
   background:radial-gradient(900px 620px at 50% 38%,rgba(20,52,76,.96),rgba(4,9,14,.985));transition:opacity .6s,visibility .6s}
 #splash.hide{opacity:0;visibility:hidden}
+.problem{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:10001;max-width:min(92vw,520px);background:#5b1717;color:#fff;border:1px solid #ff9e9e;border-radius:14px;padding:10px 12px;font:600 14px/1.35 Inter,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.problem button{margin-left:6px;border:0;border-radius:8px;padding:4px 10px;background:#fff;color:#5b1717;font-weight:800}
 .fan{position:relative;width:300px;max-width:100%;height:132px;margin-bottom:26px}
 .fan-slot{position:absolute;left:50%;bottom:0;transform-origin:50% 140%;transform:translateX(-50%) rotate(var(--r));animation:fanin 1s cubic-bezier(.2,1.2,.3,1) var(--d) backwards}
 .fan-slot .tile{--w:64px;animation:float 4s ease-in-out calc(var(--d) + 1s) infinite}
@@ -1896,9 +1898,10 @@ function isWin(tiles,exps){
 // ================= Sound (synthesized, no files) =================
 const Sound={on:true,ctx:null,buf:null,
   init(){
-    if(!this.ctx){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;this.ctx=new C();
-      const n=Math.floor(this.ctx.sampleRate*.6);this.buf=this.ctx.createBuffer(1,n,this.ctx.sampleRate);const d=this.buf.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1}catch(e){return}}
-    if(this.ctx.state==='suspended')this.ctx.resume().catch(()=>{});
+    // sound must never stop the game from starting, whatever the browser does with audio
+    try{if(!this.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;this.ctx=new C();
+      const n=Math.floor(this.ctx.sampleRate*.6);this.buf=this.ctx.createBuffer(1,n,this.ctx.sampleRate);const d=this.buf.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1}
+    if(this.ctx.state==='suspended'){const r=this.ctx.resume();if(r&&r.catch)r.catch(()=>{})}}catch(e){}
   },
   ok(){return this.on&&this.ctx&&this.ctx.state==='running'},
   noise(vol,freq,dur,delay=0){if(!this.ok())return;const c=this.ctx,t=c.currentTime+delay;
@@ -3702,12 +3705,22 @@ function showLobby(){
 const ICON_ON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
 const ICON_OFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9 5 6M21 9l-5 6"/></svg>';
 function renderSoundBtn(){const b=$('#btnSound');b.innerHTML=Sound.on?ICON_ON:ICON_OFF;const l=Sound.on?'Mute sound':'Turn sound on';b.title=l;b.setAttribute('aria-label',l)}
-function startFromSplash(){if(GAME==='canasta'){try{localStorage.removeItem('amj_canasta_hand')}catch(e){}location.href='canasta.html?deal=1';return}if(NET.mode==='client')return;if(NET.mode==='host'&&room&&!room.started){showLobby();return}Sound.init();$('#splash').classList.add('hide');newGame()}
+function startFromSplash(){try{startFromSplash2()}catch(e){
+  // never leave the player stuck on the home screen: get to the table, and say what went wrong
+  try{$('#splash').classList.add('hide')}catch(x){}showProblem(e)}}
+function startFromSplash2(){if(GAME==='canasta'){try{localStorage.removeItem('amj_canasta_hand')}catch(e){}location.href='canasta.html?deal=1';return}if(NET.mode==='client')return;if(NET.mode==='host'&&room&&!room.started){showLobby();return}Sound.init();$('#splash').classList.add('hide');newGame()}
 $('#btnSound').onclick=()=>{Sound.on=!Sound.on;try{localStorage.setItem('amj_sound',Sound.on?'on':'off')}catch(e){}renderSoundBtn();if(Sound.on){Sound.init();Sound.chime()}};
 $('#btnCard').onclick=()=>GAME==='hk'?hkShowRules():showCard('view');
 $('#btnHelp').onclick=()=>GAME==='hk'?hkShowRules():showHelp();
 $('#btnNew').onclick=askNew;
 $('#btnStart').onclick=startFromSplash;
+// a problem the player can see and send a screenshot of, instead of a button that silently does nothing
+let problemShown=false;
+function showProblem(e){if(problemShown)return;problemShown=true;const m=(e&&(e.message||e.reason&&e.reason.message||e.reason))||String(e);
+  const d=document.createElement('div');d.className='problem';d.setAttribute('role','alert');
+  d.innerHTML='<b>Something went wrong.</b> <span></span> <button type="button">OK</button>';d.querySelector('span').textContent=String(m).slice(0,160);
+  d.querySelector('button').onclick=()=>{d.remove();problemShown=false};document.body.appendChild(d)}
+addEventListener('error',e=>showProblem(e.error||e));addEventListener('unhandledrejection',e=>showProblem(e));
 $('#btnSettings').onclick=showSettings;
 $('#btnMP').onclick=openMultiplayer;
 $('#splashMPForm').innerHTML=mpFormHTML('sp');bindMpForm('sp');
