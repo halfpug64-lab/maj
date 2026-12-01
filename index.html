@@ -1544,7 +1544,7 @@ body.table-view .seat-top .plate{flex-wrap:nowrap}body.table-view .plate .pname{
   <div class="gamepick" role="radiogroup" aria-label="Game">
     <button role="radio" data-game="american" aria-checked="true">American Mah Jongg<small>2026 card</small></button>
     <button role="radio" data-game="hk" aria-checked="false"><span>Chinese Mahjong</span><small>Hong Kong rules</small></button>
-    <button role="radio" data-game="canasta" aria-checked="false"><span>American Canasta <i class="beta">Alpha</i></span><small>Modern rules</small></button>
+    <button role="radio" data-game="canasta" aria-checked="false"><span>American Canasta <i class="beta">Beta</i></span><small>Modern rules</small></button>
   </div>
   <div class="splash-tabs" role="tablist" aria-label="Game mode"><button role="tab" id="tabSolo" class="on" aria-selected="true" aria-controls="splashSolo">Solo</button><button role="tab" id="tabMP" aria-selected="false" aria-controls="splashMP">Multiplayer</button></div>
   <div id="splashSolo" role="tabpanel">
@@ -3897,7 +3897,7 @@ $('#btnFull').onclick=()=>{try{document.fullscreenElement?document.exitFullscree
 // ---- choosing a game on the home screen ----
 const GAMES={american:{title:'American Mah Jongg',sub:'Play your 2026 card against three computer players.'},
   hk:{title:'Chinese Mahjong',beta:'',tag:'HONG KONG MAHJONG',sub:'Hong Kong rules against three computer players, or with friends in a room. You need 3 faan to win (you can change that in Settings).'},
-  canasta:{title:'American Canasta',beta:'Alpha',tag:'MODERN AMERICAN RULES',sub:'You and a partner against two computer players, using the Canasta League of America rules. First team to 8,500 wins.'}};
+  canasta:{title:'American Canasta',beta:'Beta',tag:'MODERN AMERICAN RULES',sub:'You and a partner against two computer players, using the Canasta League of America rules. First team to 8,500 wins.'}};
 function canastaSaved(){try{const g=JSON.parse(localStorage.getItem('amj_canasta_hand'));return g&&Array.isArray(g.hands)&&!g.over?g:null}catch(e){return null}}
 const gameSaved=()=>GAME==='hk'?hkSavedGame():GAME==='canasta'?canastaSaved():savedGame();
 function syncSplashButtons(){const cn=GAME==='canasta',live=homeOpen&&!cn,sv=!!gameSaved();const rs=$('#btnResume'),st=$('#btnStart');
@@ -3940,7 +3940,7 @@ $('#btnGod').onclick=showGod;syncGodBtn();
 $('#btnResume').onclick=()=>{if(GAME==='canasta'){location.href='canasta.html?resume=1';return}if(homeOpen){homeOpen=false;$('#splash').classList.add('hide');unpauseGame();render()}else if(GAME==='hk'){if(!hkResume())startFromSplash()}else resumeGame()};
 $('#btnStats').onclick=()=>showStats(GAME);
 // ================= What's new: shows once after an update, and from the link on the home screen =================
-const NEWS_ID='2026-12-01';
+const NEWS_ID='2026-12-01b';
 const NEWS=[
  ['Everyone',[
   ['Stats','A new Stats button on the home screen. Every hand you finish is counted: wins, how you won, your best hands, and a list of every win. One tab per game.'],
@@ -3953,6 +3953,7 @@ const NEWS=[
  ['Chinese Mahjong',[
   ['Side racks','The tiles other players have shown are much bigger, using one or two columns to fit.']]],
  ['American Canasta',[
+  ['Now in Beta','Canasta has moved up from Alpha: the rules, the computer players and the layout are in good shape. Keep telling me anything that looks wrong.'],
   ['Special hands','A new button at the top lists every special hand, what it takes, what it\'s worth, and an example. The Canasta League list (eleven hands, including the Dream Hands) is now the default.'],
   ['Undo melds','Took the wrong cards? Put this turn\'s melds back in your hand before you discard. Not in the rulebook, so you can switch it off in Table rules.'],
   ['Points this hand','Next to each team\'s score: what the team has on the table this hand.'],
