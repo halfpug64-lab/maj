@@ -673,7 +673,8 @@ const swapAt=(a,b)=>{const t=a.list[a.idx];a.list[a.idx]=b.list[b.idx];b.list[b.
 // give yourself a card: it trades places with your least useful card
 function godGive(k){const src=godSources(k,G.hands[0])[0];if(!src){toast('None of those are free right now');return}
   const mine=(godMine!=null&&G.hands[0].find(c=>c.id===godMine))||rankDiscards(0)[0]||G.hands[0][0];godMine=null;const at={list:G.hands[0],idx:G.hands[0].indexOf(mine)};swapAt(src,at);
-  G.newIds=new Set([G.hands[0][at.idx].id]);sortHand(G.hands[0]);godDone(`You got the ${cname(cardOfKey(k))}`)}
+  G.newIds=new Set([G.hands[0][at.idx].id]);godDone(   // the new card takes the old one's spot (no re-sort)
+    `You got the ${cname(cardOfKey(k))}`)}
 // put a card on top of the discard pile
 function godTop(k){const src=godSources(k).filter(x=>!(x.area==='pile'&&x.idx===G.pile.length-1))[0];if(!src){toast('None of those are free right now');return}
   if(G.pile.length){swapAt(src,{list:G.pile,idx:G.pile.length-1})}else{const [c]=src.list.splice(src.idx,1);G.pile.push(c);if(src.list!==G.stock){const r=G.stock.pop();if(r)src.list.push(r)}}
