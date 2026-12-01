@@ -612,9 +612,23 @@ function hkFaanHTML(){
 function hkPlaceFaan(){const f=document.querySelector('.faanbub .flist'),b=document.querySelector('.faanbub .bhead');if(!f||!b)return;
   const r=b.getBoundingClientRect(),w=f.offsetWidth,h=f.offsetHeight;let left=Math.max(8,Math.min(innerWidth-w-8,r.left));
   let top=r.top-h-8;if(top<8)top=Math.min(innerHeight-h-8,r.bottom+8);f.style.left=left+'px';f.style.top=top+'px';f.style.bottom='auto';f.classList.add('placed')}
+// ---- Wins on: when your hand is one tile from Mah Jong, the tiles that finish it (and what each is worth) ----
+// On your turn, pick a tile: if throwing it leaves you ready, this shows what you'd then win on.
+const hkWinsOn=()=>settings.hkWins!==false;
+function hkWaitsHand(seat,hand){const p=players[seat];if(hand.length+3*p.exp.length!==13)return[];
+  const out=[];for(const k of HK_KINDS){const r=hkEval(seat,[...hand,{k}],{win:HKI[k]});if(r)out.push({k,faan:r.faan,ok:hkEnough(r)})}return out}
+function hkTilesLeft(k){const seen=[...discards,...players[0].hand,...players.flatMap(q=>q.exp.flatMap(e=>e.tiles))].filter(t=>t.k===k).length;return Math.max(0,4-seen)}
+function hkWinsHTML(){if(!hkWinsOn()||phase!=='play')return '';const p=players[0];let hand=p.hand,pre='';
+  if(p.hand.length+3*p.exp.length===14){if(hkSelfWin(0))return '';const t=selected!=null&&p.hand.find(x=>x.id===selected);if(!t)return '';
+    hand=p.hand.filter(x=>x!==t);pre='Throw it: wins on';}
+  else pre='Wins on';
+  const w=hkWaitsHand(0,hand);if(!w.length)return '';
+  const tiles=w.map(x=>{const left=hkTilesLeft(x.k);return `<span class="wt${x.ok?'':' short'}${left?'':' gone'}" title="${tname(x.k)}: ${x.faan} faan${x.ok?'':` (you need ${HK_MIN})`}, ${left} left">${tileHTML(x.k,'xs')}<i>${x.faan}</i></span>`}).join('');
+  const any=w.some(x=>x.ok&&hkTilesLeft(x.k));
+  return `<div class="bubble winsbub${any?'':' dead'}"><div class="bhead hkbub"><span class="bk"><span class="lf">${pre}</span><span class="ls">Wins</span></span><span class="hkbt wts">${tiles}</span>${any?'':`<span class="wnote">${w.some(x=>x.ok)?'all gone':`need ${HK_MIN} faan`}</span>`}</div></div>`}
 function hkBubbleHTML(){if(hkFaanOpen)requestAnimationFrame(hkPlaceFaan);
   if(phase!=='play')return '';
-  const fb=hkFaanHTML();if(!hkCoachOn())return fb?`<div class="bubbles">${fb}</div>`:'';
+  const fb=hkFaanHTML()+(settings.layout==='table'?'':hkWinsHTML());if(!hkCoachOn())return fb?`<div class="bubbles">${fb}</div>`:'';
   const co=hkCoach();if(!co)return fb?`<div class="bubbles">${fb}</div>`:'';
   const pill=co.win?'<span class="pill done">Mah Jongg!</span>':co.sh===0||co.ready?'<span class="pill done">Ready</span>':`<span class="pill">${co.sh} from ready</span>`;
   return `<div class="bubbles">${fb}<div class="bubble"><div class="bhead hkbub"><span class="bk">Coach</span>${pill}<span class="hkbt">${co.suggest?'Throw '+tileHTML(co.suggest,'xs'):co.waits&&co.waits.length?co.waits.map(w=>tileHTML(w.k,'xs')).join(''):''}</span></div></div></div>`;

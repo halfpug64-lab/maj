@@ -1484,6 +1484,13 @@ body.table-view .seat-top .plate{flex-wrap:nowrap}body.table-view .plate .pname{
 .hkwaits>div.short{opacity:.5}
 .chowopt{display:inline-flex;gap:2px;margin-left:6px;vertical-align:middle}
 .hkbub{display:flex;align-items:center;gap:8px;cursor:default}.hkbt{display:inline-flex;align-items:center;gap:3px}
+.me-head .winsbox{margin-left:auto;flex:none;min-width:0}.me-head .winsbox:empty{display:none}body .me-head .winsbox+.sortbtns,body.table-view .me-head .winsbox+.sortbtns{margin-left:8px}
+.winsbub .bk .ls{display:none}.winsbox.tight .bk .lf{display:none}.winsbox.tight .bk .ls{display:inline}.winsbox.off{visibility:hidden}
+.winsbub .wts{gap:5px}.winsbub .wt{display:inline-flex;flex-direction:column;align-items:center;gap:1px}
+.winsbub .wt i{font:800 10px/1 var(--body,Inter,sans-serif);font-style:normal;color:var(--gold,#ecc66d)}
+.winsbub .wt.short{opacity:.55}.winsbub .wt.short i{color:#ff9e9e}
+.winsbub .wt.gone{opacity:.35;filter:grayscale(1)}
+.winsbub .wnote{font-size:11px;font-weight:700;color:#ff9e9e;white-space:nowrap}
 .exp.flowers{opacity:.92}.exp.flowers .tile{filter:saturate(1.05)}
 .win-tiles .flowerbonus{margin-left:6px;opacity:.85}
 
@@ -1586,7 +1593,7 @@ body.table-view .seat-top .plate{flex-wrap:nowrap}body.table-view .plate .pname{
   <svg class="splash-skyline paris-sky" viewBox="0 0 1200 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path fill="#e2b04a" d="M0 120V92h60V120M60 120V84h46V120M106 120V96h70V120M176 120V80h40V120M216 120V90h64V120M280 120V86h52V120M332 120V94h58V120M390 120V78h44V120M434 120V88h66V120M500 120V96h56V120M556 120V82h48V120M604 120V90h62V120M666 120V74h50V120M716 120V92h58V120M774 120V84h44V120M818 120V94h70V120M888 120V80h46V120M934 120V90h60V120M994 120V86h54V120M1048 120V96h62V120M1110 120V82h48V120M1158 120V92h42V120M70 84l7-8l7 8ZM120 96l7-8l7 8ZM230 90l7-8l7 8ZM296 86l7-8l7 8ZM450 88l7-8l7 8ZM620 90l7-8l7 8ZM730 92l7-8l7 8ZM830 94l7-8l7 8ZM950 90l7-8l7 8ZM1060 96l7-8l7 8Z"/><path fill="#e2b04a" d="M600 4l3 0 1 14 4 2v18h-2l5 26h-3l10 34h-4l14 22h-17c-2-10-6-16-11-16s-9 6-11 16h-17l14-22h-4l10-34h-3l5-26h-2V20l4-2Z"/></svg>
 </div>
 
-<script src="hk.js?v=54"></script>
+<script src="hk.js?v=57"></script>
 <script>
 // ================= Tile art (NYC set) =================
 const SUITS=['B','C','D'];
@@ -2852,7 +2859,7 @@ function render(){
   const me=$('#me');
   me.className='me'+(yourTurn?' turn':'');
   me.innerHTML=`<div class="me-head"><div class="avatar">${bulletHTML(0)}</div><div class="meta"><div class="pname">Your rack</div><div class="pinfo">${dealer===0?'<span class="eastchip">E</span> ':''}${windOf(0)}${GAME==='hk'?' · '+HK_WINDNAME[hkWind]+' round':''} · ${p.hand.length} in hand</div></div>${yourTurn?'<span class="turnpill">YOUR TURN</span>':''}${dead[0]?'<span class="turnpill" style="background:#e5484d;color:#fff;box-shadow:none">DEAD HAND</span>':''}
-     ${settings.layout==='table'?bubblesHTML():''}<div class="sortbtns"><button class="btn btn-ghost sm hands-btn" id="bHands">Hands</button><button class="btn btn-ghost sm" id="bSortS"><span class="sl">Sort by </span>suit</button><button class="btn btn-ghost sm" id="bSortN"><span class="sl">Sort by </span>number</button></div></div>
+     ${settings.layout==='table'?bubblesHTML():''}${settings.layout==='table'&&GAME==='hk'?`<div class="winsbox">${hkWinsHTML()}</div>`:''}<div class="sortbtns"><button class="btn btn-ghost sm hands-btn" id="bHands">Hands</button><button class="btn btn-ghost sm" id="bSortS"><span class="sl">Sort by </span>suit</button><button class="btn btn-ghost sm" id="bSortN"><span class="sl">Sort by </span>number</button></div></div>
     ${settings.layout==='table'?'':bubblesHTML()}${expHTML(p,'md')}${buildHTML()}
     <div class="rack" id="rack">${p.hand.map(t=>tileHTML(t,(sel.has(t.id)||selected===t.id?'sel ':'')+(newIds.has(t.id)?'new ':'')+(dealAnim?'deal ':'')+(building&&canAdd(t)?'can':''),true)).join('')}</div>
     <div class="actions">${acts}</div>`;
@@ -3337,7 +3344,8 @@ function showSettings(tab){
       +swRow('hkr_penalties','Penalty payments','The discarder pays the whole win when they feed a one-suit hand its fourth set (or the winning tile after three), or throw a never-seen tile with 5 or fewer left in the wall.',!!R.penalties)
       +swRow('hkr_pureGreen','Pure Green','A hand of only green tiles (2, 3, 4, 6 and 8 Bamboo and Green Dragons) is a limit hand.',!!R.pureGreen)
       +swRow('s_hkCoach','Coach','Tells you how many tiles you are from ready and suggests a tile to throw.',settings.hkCoach===true)
-      +swRow('s_hkFaan','Faan counter','A bubble by your rack that shows how much faan your hand has right now.',settings.hkFaan!==false)})()}`:''}
+      +swRow('s_hkFaan','Faan counter','A bubble by your rack that shows how much faan your hand has right now.',settings.hkFaan!==false)
+      +swRow('s_hkWins','Wins on','When you\'re one tile from Mah Jong, shows the tiles that win and the faan each is worth. On your turn, tap a tile to see what you\'d win on after throwing it.',settings.hkWins!==false)})()}`:''}
    <div class="set-sec">Party mode</div>
    ${GOD().on?`<div class="setrow col party"><span class="st"><b>Mahjong Admin is on</b><span class="d">Control who gets what, the draw pile, the discards and the bots. Works in solo games and when you host a room. It turns itself off when the page reloads.</span></span>
        <span class="mrow" style="margin:0;justify-content:flex-start"><button class="btn btn-gold" id="s_godopen">Open Mahjong Admin</button><button class="btn btn-ghost" id="s_godoff">Turn off party mode</button></span></div>`
@@ -3369,6 +3377,7 @@ function showSettings(tab){
   ['sevenPairs','noLastCalls','bonusWin','penalties','pureGreen'].forEach(k=>{const e=document.getElementById('hkr_'+k);if(e)e.onchange=()=>hkSet(k,e.checked)});
   if($('#s_hkCoach'))$('#s_hkCoach').onchange=e=>{settings.hkCoach=e.target.checked;saveSettings();render()};
   if($('#s_hkFaan'))$('#s_hkFaan').onchange=e=>{settings.hkFaan=e.target.checked;saveSettings();render()};
+  if($('#s_hkWins'))$('#s_hkWins').onchange=e=>{settings.hkWins=e.target.checked;saveSettings();render()};
   $('#s_reset').onclick=()=>askConfirm({title:'Reset progress?',body:'All scores go back to 0, the saved game is deleted, and a fresh game is dealt with you at your starting seat. Your settings stay the same.',
     yes:'Reset progress',onYes:resetProgress});
   on('s_house',v=>{settings.house=v;const l=$('#hrList');l.classList.toggle('off',!v);l.querySelector('.setnote').textContent=v?'Pick which house rules to play with.':'Turn on Use house rules for these to count.'});
@@ -3899,7 +3908,9 @@ function fitMeRow(){const a=document.querySelector('.me>.actions'),bub=document.
   if(!document.body.classList.contains('table-view')||getComputedStyle(a).position!=='absolute')return;
   const ar=a.getBoundingClientRect();if(!ar.width)return;
   if(bub){const br=bub.getBoundingClientRect();if(br.right>ar.left-10)bub.style.maxWidth=Math.max(70,ar.left-10-br.left)+'px'}
-  if(srt&&srt.getBoundingClientRect().left<ar.right+10)srt.classList.add('tight')}
+  if(srt&&srt.getBoundingClientRect().left<ar.right+10)srt.classList.add('tight');
+  const wb=document.querySelector('.me-head .winsbox');if(wb){wb.classList.remove('tight','off');
+    if(wb.offsetWidth&&wb.getBoundingClientRect().left<ar.right+10){wb.classList.add('tight');if(wb.getBoundingClientRect().left<ar.right+10)wb.classList.add('off')}}}
 // top bar: when the scores and buttons leave too little room for the title, show just the logo instead of letting things overlap
 function fitTop(){const br=document.querySelector('.topbar .brand'),h=br&&br.querySelector('h1');if(!h)return;
   br.classList.remove('notitle');if(h.scrollWidth>h.clientWidth+1)br.classList.add('notitle')}
@@ -3990,6 +4001,7 @@ const NEWS=[
   ['The card','Boxes along the top for each category: tap one to see just those hands. Below, each category is a banner you tap to open. Starred hands get their own box.'],
   ['Your rack','Discard and Undo no longer cover the suggested hand, and the sort buttons shorten when they need the room.']]],
  ['Chinese Mahjong',[
+  ['Wins on','When you\'re one tile from Mah Jong, a bubble by your rack shows the tiles that win and the faan each is worth (grayed out when they\'re all gone). On your turn, tap a tile to see what you\'d win on after throwing it. Switch it off in Settings.'],
   ['Side racks','The tiles other players have shown are much bigger, using one or two columns to fit.']]],
  ['American Canasta',[
   ['Now in Beta','Canasta has moved up from Alpha: the rules, the computer players and the layout are in good shape. Keep telling me anything that looks wrong.'],
