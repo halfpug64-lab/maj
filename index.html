@@ -397,6 +397,13 @@ code{background:#efe4c8;padding:1px 5px;border-radius:4px}
 #splash{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px));
   background:radial-gradient(900px 620px at 50% 38%,rgba(20,52,76,.96),rgba(4,9,14,.985));transition:opacity .6s,visibility .6s}
 #splash.hide{opacity:0;visibility:hidden}
+.whatsnew-link{margin-top:14px;background:none;border:0;color:var(--muted);font:600 14px var(--body,Inter,sans-serif);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:6px 10px}
+#newsbox{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(2,8,14,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:fade .25s}
+#newsbox .newsscroll{overflow:auto;padding:16px 18px 6px;min-height:0}#newsbox .newsfoot{margin:0;padding:10px 18px 16px;border-top:1px solid #e2d5b5}
+#newsbox .newsin{display:flex;flex-direction:column;background:linear-gradient(180deg,var(--paper),var(--paper-2));color:var(--paper-ink);border-radius:22px;padding:7px;max-width:620px;width:100%;max-height:86vh;overflow:hidden;box-shadow:inset 0 0 0 6px var(--paper),inset 0 0 0 7px #d6bb76,0 40px 100px rgba(0,0,0,.6)}
+#newsbox h2{margin:0;font-family:var(--display)}#newsbox .newsdate{margin:2px 0 6px;font-size:13px;color:var(--paper-muted)}
+#newsbox h3{margin:16px 0 6px;font:700 16px var(--display)}
+#newsbox ul{margin:0;padding-left:18px}#newsbox li{margin:6px 0;font-size:14.5px;line-height:1.45}
 /* iPhone Duo open (or any tall sideways screen): the phone reserves the whole right edge for its side status bar,
    but the clock only sits in the top corner. The start screen is centered, so keep its sides even instead of
    pushing everything left. Regular phones held sideways are under 500 points tall and keep the inset (their camera cutout is mid-edge). */
@@ -1543,6 +1550,7 @@ body.table-view .seat-top .plate{flex-wrap:nowrap}body.table-view .plate .pname{
   <div id="splashSolo" role="tabpanel">
     <p class="splash-sub">Play your 2026 card against three computer players.</p>
     <div class="splash-btns"><button class="btn btn-gold" id="btnStart">Deal me in</button><button class="btn btn-ghost" id="btnResume" hidden>Resume game</button><button class="btn btn-ghost" id="btnHow">How to play</button><button class="btn btn-ghost" id="btnStats">Stats</button></div>
+    <button class="whatsnew-link" id="btnNews" type="button">What's new</button>
   </div>
   <div id="splashMP" role="tabpanel" hidden><p class="splash-sub">Play with 1 to 3 friends. Bots fill any empty seats.</p><div id="splashMPForm"></div></div>
   <svg class="splash-skyline" viewBox="0 0 1200 46" preserveAspectRatio="none" aria-hidden="true">
@@ -3931,6 +3939,37 @@ $('#btnHome').onclick=goHome;
 $('#btnGod').onclick=showGod;syncGodBtn();
 $('#btnResume').onclick=()=>{if(GAME==='canasta'){location.href='canasta.html?resume=1';return}if(homeOpen){homeOpen=false;$('#splash').classList.add('hide');unpauseGame();render()}else if(GAME==='hk'){if(!hkResume())startFromSplash()}else resumeGame()};
 $('#btnStats').onclick=()=>showStats(GAME);
+// ================= What's new: shows once after an update, and from the link on the home screen =================
+const NEWS_ID='2026-12-01';
+const NEWS=[
+ ['Everyone',[
+  ['Stats','A new Stats button on the home screen. Every hand you finish is counted: wins, how you won, your best hands, and a list of every win. One tab per game.'],
+  ['iPhone Duo','The games fit the folded screen without zooming out, fill the screen edge to edge, and keep clear of the clock on the side.'],
+  ['Top bar','When space is tight, the title tucks away (the logo stays) instead of the scores sliding over it.'],
+  ['If something breaks','A red box says what went wrong instead of buttons quietly doing nothing.']]],
+ ['American Mah Jongg',[
+  ['The card','Boxes along the top for each category: tap one to see just those hands. Below, each category is a banner you tap to open. Starred hands get their own box.'],
+  ['Your rack','Discard and Undo no longer cover the suggested hand, and the sort buttons shorten when they need the room.']]],
+ ['Chinese Mahjong',[
+  ['Side racks','The tiles other players have shown are much bigger, using one or two columns to fit.']]],
+ ['American Canasta',[
+  ['Special hands','A new button at the top lists every special hand, what it takes, what it\'s worth, and an example. The Canasta League list (eleven hands, including the Dream Hands) is now the default.'],
+  ['Undo melds','Took the wrong cards? Put this turn\'s melds back in your hand before you discard. Not in the rulebook, so you can switch it off in Table rules.'],
+  ['Points this hand','Next to each team\'s score: what the team has on the table this hand.'],
+  ['Table view','Meld cards shrink to fit, so you never scroll to see them.'],
+  ['Partner signals','When a partner throws a 7 or an Ace, it means they hold a pair. Computer partners now read and send this signal. The message about it stays until you tap OK, shows once per hand, and can be turned off in Helpers. With a meld of that rank on the table it means nothing, so there\'s no message.'],
+  ['Also','A sound button in the top bar, and in Admin a replaced card keeps its spot in your hand.']]]];
+function showNews(){const old=document.getElementById('newsbox');if(old)old.remove();
+  const d=document.createElement('div');d.id='newsbox';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','newsT');
+  d.innerHTML=`<div class="newsin"><div class="newsscroll"><h2 id="newsT">What's new</h2><p class="newsdate">December 2026</p>${NEWS.map(([g,items])=>`<h3>${g}</h3><ul>${items.map(([t,x])=>`<li><b>${t}.</b> ${x}</li>`).join('')}</ul>`).join('')}
+    </div><div class="mrow newsfoot"><button class="btn btn-gold" id="newsOk">Got it</button></div></div>`;
+  const close=()=>{d.remove();try{localStorage.setItem('amj_news',NEWS_ID)}catch(e){}};
+  d.onclick=e=>{if(e.target===d)close()};document.body.appendChild(d);const ok=d.querySelector('#newsOk');ok.onclick=close;ok.focus({preventScroll:true})}
+$('#btnNews').onclick=showNews;
+// first open after an update: show it once, on the home screen
+setTimeout(()=>{let seen=null;try{seen=localStorage.getItem('amj_news')}catch(e){}const sp=$('#splash');
+  if(seen!==NEWS_ID&&sp&&!sp.classList.contains('hide')&&!new URLSearchParams(location.search).has('join'))showNews()},700);
+
 $('#btnHow').onclick=()=>GAME==='canasta'?canastaHelp():GAME==='hk'?hkShowRules():showHelp();
 function canastaHelp(){
   openModal(`<div class="help"><h2>American Canasta</h2>

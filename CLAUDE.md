@@ -3,6 +3,7 @@
 Browser games: American Mah Jongg and Chinese mahjong (`index.html` + `hk.js`) and American Canasta (`canasta.html`).
 Live at https://halfpug64-lab.github.io/maj/ (GitHub Pages builds the working branch).
 Bump `VERSION` in `sw.js` on every deploy so phones pick up the new files.
+The "What's new" pop-up lives in `index.html` (`NEWS` and `NEWS_ID`). For a new batch of updates, rewrite `NEWS` and change `NEWS_ID` so it shows once again.
 
 ## iPhone Duo (the owner plays on one, often as a Home Screen app)
 
