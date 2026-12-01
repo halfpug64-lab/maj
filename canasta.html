@@ -789,8 +789,9 @@ function discardCard(i,id){
   (G.discHist=G.discHist||[[],[],[],[]])[i].push(c.r);
   if(SA()&&(c.r==='7'||c.r==='A')&&!teamMeld(t,c.r)&&!teamMeld(1-t,c.r)&&!SIM){G.sig=G.sig||{};const key=i+':'+c.r;
     if(!G.sig[key]){G.sig[key]=true;const word=c.r==='7'?'7s':'Aces',a=c.r==='7'?'a 7':'an Ace';
-      if(i===2&&showSignals())setTimeout(()=>note(`${NAMES[2]} threw ${a}. That usually means ${NAMES[2]==='You'?'you hold':'they\'re holding'} a pair of ${word}, so your team has ${word} blocked: you don't need to keep yours for that.`),450);
-      else if(i!==0&&showSignals())log(`${NAMES[i]} threw ${a}: they likely hold a pair of ${word}.`)}}
+      if(i===2)log(`${NAMES[2]} threw ${a}: they likely hold a pair of ${word}.`);
+      if(i===2&&showSignals()&&!G.sigNoted){G.sigNoted=true;setTimeout(()=>note(`${NAMES[2]} threw ${a}. That usually means ${NAMES[2]==='You'?'you hold':'they\'re holding'} a pair of ${word}, so your team has ${word} blocked: you don't need to keep yours for that.`),450)}
+      if(i!==0&&i!==2&&showSignals())log(`${NAMES[i]} threw ${a}: they likely hold a pair of ${word}.`)}}
   log(`${NAMES[i]} discarded ${c.r==='JK'?'a joker':c.r+c.s}.`);
   // talon: bonus cards for the player who just made their team's initial meld
   if(G.pendingTalon===i){G.pendingTalon=null;if(G.stock.length>8){const n=G.firstOpen===t&&!G.opened[1-t]?4:3;const sr=stockRect();G.talon[i]=G.stock.splice(-n);for(let k=0;k<n;k++)fly(null,sr,{toSeat:i,back:true,delay:150+k*90});say(i,`${n} bonus cards`);if(i===0&&!SIM)toast(`You made your team's first meld, so you get ${n} bonus cards. They go into your hand at the start of your next turn.`);log(`${NAMES[i]==='You'?'You get':NAMES[i]+' gets'} ${n} bonus cards next turn.`)}}
@@ -1395,7 +1396,7 @@ function showRules(){
     <div class="crow"><div><b>Layout</b><span>Table fits the whole game on your screen so you never scroll. Scrolling gives the cards more room.</span></div><div class="cseg" role="group" aria-label="Layout">${[['scroll','Scrolling'],['table','Table']].map(([v,l])=>`<button class="${(settings.cnLayout||'table')===v?'on':''}" data-lay="${v}" aria-pressed="${(settings.cnLayout||'table')===v}">${l}</button>`).join('')}</div></div>
     <h3>Helpers</h3>
     <div class="crow"><div><b>Undo button</b><span>Takes back your last move (a draw, taking the pack, a meld or a discard) and whatever the other players did after it. Also turns on Undo in the mahjong games.</span></div><label class="ctog"><input type="checkbox" data-hp="undo" ${undoOn()?'checked':''}><i></i></label></div>
-    <div class="crow"><div><b>Explain signals</b><span>When your partner throws a 7 or an Ace, say what it tells you (they hold a pair, so your team has that rank blocked).</span></div><label class="ctog"><input type="checkbox" data-hp="cnSignals" ${showSignals()?'checked':''}><i></i></label></div>
+    <div class="crow"><div><b>Partner's 7 and Ace message</b><span>When your partner throws a 7 or an Ace, explain what it means (they hold a pair, so your team has that rank blocked). Shows once per hand at most; the game log always notes it.</span></div><label class="ctog"><input type="checkbox" data-hp="cnSignals" ${showSignals()?'checked':''}><i></i></label></div>
     <div class="crow"><div><b>Points bubble</b><span>Shows what the cards you've picked are worth, adding up as you pick more.</span></div><label class="ctog"><input type="checkbox" data-hp="cnPoints" ${showPts()?'checked':''}><i></i></label></div>
     <div class="crow"><div><b>Suggest opening button</b><span>Finds a first meld in your hand and puts it down for you.</span></div><label class="ctog"><input type="checkbox" data-hp="cnSuggest" ${showSuggest()?'checked':''}><i></i></label></div>
     <div class="crow"><div><b>Hint button</b><span>Tells you what to do this turn and highlights a good card to throw.</span></div><label class="ctog"><input type="checkbox" data-hp="cnHint" ${showHint()?'checked':''}><i></i></label></div>
