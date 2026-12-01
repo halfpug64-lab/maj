@@ -2,7 +2,15 @@
 
 Browser games: American Mah Jongg and Chinese mahjong (`index.html` + `hk.js`) and American Canasta (`canasta.html`).
 Live at https://halfpug64-lab.github.io/maj/ (GitHub Pages builds the working branch).
-Bump `VERSION` in `sw.js` on every deploy so phones pick up the new files.
+Bump `VERSION` in `sw.js` on every deploy so phones pick up the new files. When `hk.js` changes, also bump the
+`hk.js?v=` number in `index.html` to match `VERSION` (the offline cache serves `?v=` scripts instantly, so the number is what
+keeps the page and its script in step).
+
+**Home screen buttons must always be clickable.** Decorations on the start screen (`.splash-skyline` and friends) must have
+`pointer-events:none`: a skyline drawn over the buttons once made "Deal me in" dead in the Paris and NYC themes.
+`unblockSplash()` also frees any covered button at runtime, taps made while the page is still loading are queued, and a
+watchdog offers "Reload a fresh copy" if the game doesn't start. Check with `document.elementFromPoint` on each button
+across themes and window sizes after any start-screen change.
 The "What's new" pop-up lives in `index.html` (`NEWS` and `NEWS_ID`). For a new batch of updates, rewrite `NEWS` and change `NEWS_ID` so it shows once again.
 
 ## iPhone Duo (the owner plays on one, often as a Home Screen app)

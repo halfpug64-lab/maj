@@ -2,6 +2,18 @@
 <html lang="en">
 <head>
 <script>
+// Taps that come before the game has finished loading aren't lost: the button shows it's loading, and the tap
+// goes through as soon as the game is ready. Also: window.__repair() clears the saved offline copy and reloads.
+(function(){
+  document.addEventListener('click',function(e){if(window.__booted)return;var b=e.target&&e.target.closest&&e.target.closest('#splash button');if(!b)return;
+    e.preventDefault();e.stopImmediatePropagation();if(window.__pendingClick)window.__pendingClick.classList.remove('loading');window.__pendingClick=b;b.classList.add('loading')},true);
+  window.__repair=function(){var done=function(){location.reload()};try{var jobs=[];
+    if(navigator.serviceWorker)jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}));
+    if(window.caches)jobs.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}));
+    Promise.all(jobs).then(done,done)}catch(x){done()}};
+})();
+</script>
+<script>
 // Problems you can see: any error while the page loads or runs shows in a red box, with the file and line,
 // so a screenshot says what broke. Open the page with ?debug=1 to also see where each tap lands.
 window.__errs=[];
@@ -10,9 +22,10 @@ window.__errs=[];
   function box(){var d=document.getElementById('diagbox');if(d)return d;if(!document.body)return null;
     d=document.createElement('div');d.id='diagbox';d.setAttribute('role','alert');
     d.style.cssText='position:fixed;left:8px;right:8px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:2147483647;max-height:45vh;overflow:auto;background:#5b1717;color:#fff;border:1px solid #ff9e9e;border-radius:12px;padding:8px 10px;font:600 12px/1.35 -apple-system,system-ui,sans-serif;white-space:pre-wrap;pointer-events:auto';
-    d.onclick=function(){if(!dbg)d.remove()};document.body.appendChild(d);return d}
+    d.onclick=function(e){if(e.target&&e.target.id==='diagFix'){window.__repair&&window.__repair();return}if(!dbg)d.remove()};document.body.appendChild(d);return d}
   function show(){var d=box();if(!d){document.addEventListener('DOMContentLoaded',show);return}
-    d.textContent=(window.__errs.length?'Something went wrong (tap to hide):\n'+window.__errs.slice(-6).join('\n'):'')+(dbg?'\n'+window.__dbg:'')}
+    d.textContent=(window.__errs.length?'Something went wrong (tap to hide):\n'+window.__errs.slice(-6).join('\n'):'')+(dbg?'\n'+window.__dbg:'');
+    if(window.__errs.length){var f=document.createElement('button');f.id='diagFix';f.type='button';f.textContent='Reload a fresh copy';f.style.cssText='display:block;margin-top:8px;border:0;border-radius:8px;padding:7px 12px;background:#fff;color:#5b1717;font:800 13px -apple-system,system-ui,sans-serif';d.appendChild(f)}}
   function add(m){if(window.__errs.indexOf(m)<0)window.__errs.push(m);show()}
   window.__problem=add;
   addEventListener('error',function(e){if(!e||!(e.message||e.error))return;
@@ -393,6 +406,10 @@ code{background:#efe4c8;padding:1px 5px;border-radius:4px}
 @media(max-width:560px){.setrow{flex-wrap:wrap}.seg{width:100%}.seg button{flex:1}}
 .splash-btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 #splash .splash-btns .btn{min-width:190px}
+#splash button.loading{position:relative;color:transparent!important;pointer-events:none}
+#splash button.loading::after{content:"";position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;border:2.5px solid rgba(0,0,0,.25);border-top-color:rgba(0,0,0,.7);animation:spin .7s linear infinite}
+#splash .btn-ghost.loading::after,.splash-more button.loading::after{border-color:rgba(255,255,255,.25);border-top-color:#fff}
+@keyframes spin{to{transform:rotate(360deg)}}
 .splash-more{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 6px;margin-top:16px}
 .splash-more button{display:inline-flex;align-items:center;gap:7px;background:none;border:0;border-radius:999px;padding:8px 14px;color:var(--muted);font:600 14px/1 var(--body,Inter,sans-serif);cursor:pointer;transition:background .15s,color .15s}
 .splash-more button svg{width:16px;height:16px;opacity:.85}
@@ -427,6 +444,8 @@ body.theme-candy .splash-more button{color:#7a3556}body.theme-candy .splash-more
   background:linear-gradient(180deg,var(--gold-hi),var(--gold) 55%,var(--gold-lo));-webkit-background-clip:text;background-clip:text;color:transparent;text-wrap:balance}
 .splash-tag{letter-spacing:.5em;color:var(--muted);font-size:12px;font-weight:700;margin:12px 0 30px}
 .splash-skyline{position:absolute;left:0;right:0;bottom:0;width:100%;height:90px;opacity:.22}
+/* decorations never catch taps or clicks (a skyline drawn over the buttons made them dead in some themes) */
+#splash .splash-skyline,#splash .splash-skyline *,#splash [aria-hidden="true"]:not(button){pointer-events:none}
 #splash .btn{font-size:15px;padding:13px 28px;border-radius:13px}
 
 @media(max-width:640px){
@@ -1567,7 +1586,7 @@ body.table-view .seat-top .plate{flex-wrap:nowrap}body.table-view .plate .pname{
   <svg class="splash-skyline paris-sky" viewBox="0 0 1200 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path fill="#e2b04a" d="M0 120V92h60V120M60 120V84h46V120M106 120V96h70V120M176 120V80h40V120M216 120V90h64V120M280 120V86h52V120M332 120V94h58V120M390 120V78h44V120M434 120V88h66V120M500 120V96h56V120M556 120V82h48V120M604 120V90h62V120M666 120V74h50V120M716 120V92h58V120M774 120V84h44V120M818 120V94h70V120M888 120V80h46V120M934 120V90h60V120M994 120V86h54V120M1048 120V96h62V120M1110 120V82h48V120M1158 120V92h42V120M70 84l7-8l7 8ZM120 96l7-8l7 8ZM230 90l7-8l7 8ZM296 86l7-8l7 8ZM450 88l7-8l7 8ZM620 90l7-8l7 8ZM730 92l7-8l7 8ZM830 94l7-8l7 8ZM950 90l7-8l7 8ZM1060 96l7-8l7 8Z"/><path fill="#e2b04a" d="M600 4l3 0 1 14 4 2v18h-2l5 26h-3l10 34h-4l14 22h-17c-2-10-6-16-11-16s-9 6-11 16h-17l14-22h-4l10-34h-3l5-26h-2V20l4-2Z"/></svg>
 </div>
 
-<script src="hk.js"></script>
+<script src="hk.js?v=54"></script>
 <script>
 // ================= Tile art (NYC set) =================
 const SUITS=['B','C','D'];
@@ -2100,7 +2119,7 @@ try{const sv=JSON.parse(localStorage.getItem('amj_settings'));if(sv){settings={.
   if('tableView' in sv){if(sv.layout!=='scroll')settings.layout=sv.tableView===false?'fit':'table';delete settings.tableView}   // Table view is now one of the Screen layout choices
   if(sv.v!==2){settings.v=2;settings.save=true}}}catch(e){}   // save progress became on by default in v2
 delete settings.god;   // party mode (and every power in it) switches off on each page load
-function applyTheme(){
+function applyTheme(){setTimeout(()=>{try{unblockSplash()}catch(e){}},250);
   const b=document.body;[...b.classList].filter(c=>/^(theme|tiles)-/.test(c)).forEach(c=>b.classList.remove(c));
   if(!settings.rack)settings.rack=settings.bg;
   [...b.classList].filter(c=>/^rack-/.test(c)).forEach(c=>b.classList.remove(c));
@@ -3858,10 +3877,16 @@ function showLobby(){
 const ICON_ON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
 const ICON_OFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9 5 6M21 9l-5 6"/></svg>';
 function renderSoundBtn(){const b=$('#btnSound');b.innerHTML=Sound.on?ICON_ON:ICON_OFF;const l=Sound.on?'Mute sound':'Turn sound on';b.title=l;b.setAttribute('aria-label',l)}
-function startFromSplash(){try{startFromSplash2()}catch(e){
+function startFromSplash(){
+  // in a multiplayer room the host starts the game: say so instead of doing nothing
+  if(NET.mode==='client'){toast(room&&room.started?'Rejoining the table…':'You\'re in a room: the host starts the game.');if(room&&room.started){$('#splash').classList.add('hide');render()}return}
+  // watchdog: if the table hasn't appeared a moment later, offer a fresh copy instead of leaving a dead button
+  const g0=gid;setTimeout(()=>{const sp=$('#splash');if(GAME!=='canasta'&&sp&&!sp.classList.contains('hide')&&gid===g0&&!document.querySelector('#lobby'))
+    showProblem(new Error("The game didn't start. Tap below to reload a fresh copy."))},2500);
+  try{startFromSplash2()}catch(e){
   // never leave the player stuck on the home screen: get to the table, and say what went wrong
   try{$('#splash').classList.add('hide')}catch(x){}showProblem(e)}}
-function startFromSplash2(){if(GAME==='canasta'){try{localStorage.removeItem('amj_canasta_hand')}catch(e){}location.href='canasta.html?deal=1';return}if(NET.mode==='client')return;if(NET.mode==='host'&&room&&!room.started){showLobby();return}Sound.init();$('#splash').classList.add('hide');newGame()}
+function startFromSplash2(){if(GAME==='canasta'){try{localStorage.removeItem('amj_canasta_hand')}catch(e){}location.href='canasta.html?deal=1';return}if(NET.mode==='host'&&room&&!room.started){showLobby();return}Sound.init();$('#splash').classList.add('hide');newGame()}
 $('#btnSound').onclick=()=>{Sound.on=!Sound.on;try{localStorage.setItem('amj_sound',Sound.on?'on':'off')}catch(e){}renderSoundBtn();if(Sound.on){Sound.init();Sound.chime()}};
 $('#btnCard').onclick=()=>GAME==='hk'?hkShowRules():showCard('view');
 $('#btnHelp').onclick=()=>GAME==='hk'?hkShowRules():showHelp();
@@ -3947,6 +3972,12 @@ $('#btnHome').onclick=goHome;
 $('#btnGod').onclick=showGod;syncGodBtn();
 $('#btnResume').onclick=()=>{if(GAME==='canasta'){location.href='canasta.html?resume=1';return}if(homeOpen){homeOpen=false;$('#splash').classList.add('hide');unpauseGame();render()}else if(GAME==='hk'){if(!hkResume())startFromSplash()}else resumeGame()};
 $('#btnStats').onclick=()=>showStats(GAME);
+// Safety net: if anything ever ends up on top of a home-screen button, let clicks pass through it
+function unblockSplash(){const sp=$('#splash');if(!sp||sp.classList.contains('hide'))return;
+  for(const b of sp.querySelectorAll('button')){if(b.hidden||!b.offsetWidth)continue;const r=b.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)continue;
+    for(let k=0;k<4;k++){const t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);if(!t||t===b||b.contains(t)||t.closest('#newsbox,#modal .modal,#diagbox,.problem'))break;
+      const blk=t.closest('#splash svg')||t;blk.style.pointerEvents='none'}}}
+setTimeout(unblockSplash,300);addEventListener('resize',()=>setTimeout(unblockSplash,200));
 // ================= What's new: shows once after an update, and from the link on the home screen =================
 const NEWS_ID='2026-12-01b';
 const NEWS=[
@@ -4003,6 +4034,7 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
 }
 render();
 window.__booted=true;
+{const b=window.__pendingClick;window.__pendingClick=null;if(b){b.classList.remove('loading');setTimeout(()=>b.click(),0)}}
 </script>
 </body>
 </html>

@@ -2,7 +2,7 @@
 // The page itself is fetched fresh whenever there's a connection, so updates always reach players;
 // the saved copy is only used offline. Tiles, fonts and scripts load from the saved copy and refresh in the background.
 // Bump VERSION when files are added or removed so old copies get cleared.
-const VERSION='v53';
+const VERSION='v54';
 const CACHE='amj-'+VERSION;
 const FILES=[
   './',
@@ -11,7 +11,7 @@ const FILES=[
   'icons/icon-512.png',
   'icons/maskable-512.png',
   'index.html',
-  'hk.js',
+  'hk.js?v='+VERSION.slice(1),
   'canasta.html',
   'manifest.webmanifest',
   'tiles/arctic/0.webp',
@@ -410,6 +410,8 @@ self.addEventListener('fetch',e=>{
   if(!mine&&!font)return;                       // multiplayer servers and anything else go straight to the network
   if(mine&&u.pathname.endsWith('/sw.js'))return;
   // pages and the game's own scripts come from the network first, so fixes reach players right away
+  // a script with ?v= in its address never changes, so the saved copy is used straight away (no waiting on a slow network)
+  if(mine&&u.searchParams.has('v')&&/\.js$/.test(u.pathname)){e.respondWith(versioned(r));return}
   if(r.mode==='navigate'||(mine&&/\.(html|js|webmanifest)$|\/$/.test(u.pathname))){e.respondWith(pageFirst(r));return}
   e.respondWith(savedFirst(r));
 });
@@ -419,10 +421,12 @@ async function pageFirst(r){
   let key=r.url.split(/[?#]/)[0];if(key===new URL('./',self.registration.scope).href)key=PAGE;
   const c=await caches.open(CACHE);const saved=()=>c.match(key);
   const net=fetch(r.url,{cache:'no-cache',credentials:'same-origin'}).then(res=>{if(res.ok)c.put(key,res.clone());return res});
-  const slow=new Promise(ok=>setTimeout(ok,8000)).then(saved);
+  const slow=new Promise(ok=>setTimeout(ok,2500)).then(saved);   // a slow connection: use the saved copy rather than keep you waiting
   try{const res=await Promise.race([net,slow]);if(res)return res;return await net}
   catch(err){const s=await saved();if(s)return s;throw err}
 }
+async function versioned(r){const c=await caches.open(CACHE);const hit=await c.match(r.url);if(hit)return hit;
+  const res=await fetch(r.url,{cache:'no-cache'});if(res.ok)c.put(r.url,res.clone());return res}
 // everything else: the saved copy right away, refreshed in the background for next time
 async function savedFirst(r){
   const c=await caches.open(CACHE);const hit=await c.match(r,{ignoreSearch:!r.url.includes('fonts.googleapis.com')});
