@@ -227,6 +227,13 @@ body.light .pillc{background:rgba(255,255,255,.6)}
   background:rgba(10,10,10,.92);color:#fff;font-weight:700;line-height:1.35;padding:12px 12px 12px 18px;border-radius:14px;border:1px solid rgba(236,198,109,.5);box-shadow:0 12px 30px rgba(0,0,0,.45);animation:pn .3s}
 .pnote .btn{flex:none}
 @keyframes pn{from{opacity:0;transform:translate(-50%,10px)}}
+.spnote{font-size:14px;line-height:1.45;opacity:.85;margin:4px 0 10px}
+.sprow{padding:12px 0;border-top:1px solid var(--line)}
+.sphead{display:flex;justify-content:space-between;gap:10px;font-size:16px}.sphead span{font-weight:800;color:var(--accent);white-space:nowrap}
+.sprow p{margin:4px 0 8px;font-size:14px;line-height:1.4;opacity:.9}
+.spex{display:flex;flex-wrap:wrap;gap:8px}.spex span{display:flex;gap:2px}
+.spex i{font:800 12px/1 var(--body);font-style:normal;min-width:20px;padding:6px 3px;text-align:center;border-radius:4px;background:#fbf6e9;color:#2b2216;border:1px solid #cfc6b0}
+.spex i.w{background:#f5e3a8;border-color:#d1a83d}
 @keyframes tst{0%{opacity:0;transform:translate(-50%,-30%)}12%{opacity:1;transform:translate(-50%,-50%)}80%{opacity:1}100%{opacity:0}}
 .log{font-size:12px;color:var(--muted);text-align:center;min-height:16px}
 @media(max-width:640px){
@@ -335,7 +342,7 @@ body.tv .zone.fit .meld.closed{flex-direction:row;padding:3px 5px;gap:5px}body.t
   .top h1{font-size:15px}.top .sc .chip{font-size:11.5px;padding:3px 7px}
   #bNew{padding:5px 8px;font-size:11.5px;min-height:34px}
 }
-@media(max-width:360px){.top h1{display:none}}
+@media(max-width:400px){.top h1{display:none}}
 </style>
 <script>
 // Some iPads and phones (iPhone Duo) leave a strip beside the page, by the side status bar, that only shows the page's background.
@@ -363,6 +370,7 @@ body.tv .zone.fit .meld.closed{flex-direction:row;padding:3px 5px;gap:5px}body.t
   <div class="sc" id="scores"></div>
   <button class="btn icon" id="bGod" hidden title="Canasta Admin" aria-label="Canasta Admin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg></button>
   <button class="btn icon" id="bSound"></button>
+  <button class="btn icon" id="bSpecial" title="Special hands" aria-label="Special hands"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="9" height="13" rx="1.6" transform="rotate(-10 7.5 12.5)"/><rect x="11" y="4" width="9" height="13" rx="1.6" transform="rotate(8 15.5 10.5)"/><path d="m15.4 7.6.9 1.8 2 .3-1.4 1.4.3 2-1.8-.9-1.8.9.3-2-1.4-1.4 2-.3z"/></svg></button>
   <button class="btn icon" id="bSet" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
   <button class="btn icon" id="bHelp" title="How to play" aria-label="How to play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.7.3-1 .8-1 1.5V14"/><path d="M12 17.2h.01"/></svg></button>
   <button class="btn gold sm" id="bNew">New game</button>
@@ -409,7 +417,7 @@ const team=i=>i%2;   // seats 0 and 2 (you and your partner) are team 0
 const THREE_PTS=[0,100,300,500,1000];
 const GOAL=8500;
 // Table and house rules (the gear button). A hand keeps the rules it was dealt with; changes count from the next hand.
-const CR_DEF={v:3,open:'pure',wildBase:3,specials:'basic',packOnOpen:true,lastThree:true,deadForBoth:true,barGoOut:true,sevensAces:true,meldUndo:true};
+const CR_DEF={v:4,open:'pure',wildBase:3,specials:'cla',packOnOpen:true,lastThree:true,deadForBoth:true,barGoOut:true,sevensAces:true,meldUndo:true};
 function CR(){return {...CR_DEF,...(G&&G.rules?G.rules:((typeof settings==='object'&&settings.canastaRules)||{}))}}
 const showSignals=()=>settings.cnSignals!==false,showSuggest=()=>settings.cnSuggest===true,showHint=()=>settings.cnHint===true,showPts=()=>settings.cnPoints!==false;   // helpers (Settings): Suggest and Hint start off, the points bubble on
 const SA=()=>CR().sevensAces;   // the special 7s and Aces rules (on unless the table switches them off)
@@ -418,7 +426,8 @@ let settings={};try{settings=JSON.parse(localStorage.getItem('amj_settings'))||{
 function applyLayout(){document.body.classList.toggle('tv',(settings.cnLayout||'table')==='table');try{if(G)render()}catch(e){}}
 // bring saved rules up to date once: before v2 the going-out rule was off by default and there was a "hold a 3" switch;
 // before v3 the default was 5 natural cards before a wild (now 3)
-if(settings.canastaRules&&settings.canastaRules.v!==3){const r=settings.canastaRules;if(r.v!==2){r.barGoOut=true;delete r.keepThree}if(r.wildBase===5)r.wildBase=3;r.v=3;
+// v4: the Canasta League list of special hands became the default
+if(settings.canastaRules&&settings.canastaRules.v!==4){const r=settings.canastaRules;if(r.v!==2&&r.v!==3){r.barGoOut=true;delete r.keepThree}if(r.v!==3&&r.wildBase===5)r.wildBase=3;r.specials='cla';r.v=4;
   try{const st=JSON.parse(localStorage.getItem('amj_settings'))||{};st.canastaRules=r;localStorage.setItem('amj_settings',JSON.stringify(st))}catch(e){}}
 // shares the mahjong games' speed choice, but a Canasta turn has more steps, so each choice is slower here
 const SPEEDS={slow:2100,normal:1350,fast:650,instant:120};let SPEED=SPEEDS[settings.botSpeed]||1350;
@@ -1355,6 +1364,27 @@ function showHelp(){
   $('#mClose').onclick=closeModal;$('#mClose').focus();
 }
 $('#bHelp').onclick=showHelp;
+// every special hand on one page: what it takes, what it's worth, and an example
+const SPECIAL_INFO={
+  'Dream Hand Plus 4':['Two groups of 5 natural cards, plus 4 matching wild cards (four 2s or four jokers).','K K K K K · 9 9 9 9 9 · 2 2 2 2','Wins the game on the spot.'],
+  'Dream Hand Plus 5':['A group of 5 and a group of 4 natural cards, plus 5 wild cards (any mix of 2s and jokers).','Q Q Q Q Q · 6 6 6 6 · 2 2 2 Jo Jo','Wins the game on the spot.'],
+  'Triples':['Four groups of 3 natural cards, plus a matching pair of wild cards (two 2s or two jokers).','A A A · 8 8 8 · J J J · 5 5 5 · 2 2',''],
+  'Quads':['Three groups of 4 natural cards, plus a matching pair of wild cards.','10 10 10 10 · 7 7 7 7 · 4 4 4 4 · Jo Jo',''],
+  'Straight':['One of every rank from Ace to King, plus a joker. Suits don\'t matter. The only special hand with a 3 in it.','A 2 3 4 5 6 7 8 9 10 J Q K · Jo',''],
+  'Garbage':['Two groups of 4 and two groups of 3, all natural cards. No wild cards.','9 9 9 9 · 5 5 5 5 · K K K · 6 6 6',''],
+  'Blast Off':['Groups of 5, 4, 3 and 2. One group may be matching wild cards (all 2s or all jokers).','8 8 8 8 8 · Q Q Q Q · 4 4 4 · 2 2',''],
+  'Pairs':['Seven natural pairs of different ranks. No wild cards.','A A · K K · 9 9 · 8 8 · 6 6 · 5 5 · 4 4',''],
+  'Miami Pairs':['Five natural pairs, including a pair of Aces and a pair of 7s, plus a pair of 2s and a pair of jokers.','A A · 7 7 · Q Q · 9 9 · 5 5 · 2 2 · Jo Jo',''],
+  'Zip Code':['Groups of 4, 3, 3, 2 and 2. One group may be matching wild cards.','J J J J · 10 10 10 · 6 6 6 · 8 8 · 2 2',''],
+  'Wild Pairs':['Six natural pairs, including a pair of Aces and a pair of 7s, plus a matching pair of wild cards.','A A · 7 7 · K K · 10 10 · 6 6 · 4 4 · Jo Jo',''],
+  'Pairs with 2s':['Six natural pairs, including a pair of Aces and a pair of 7s, plus a pair of 2s.','A A · 7 7 · K K · 10 10 · 6 6 · 4 4 · 2 2','']};
+function showSpecials(){const cla=CR().specials==='cla',list=cla?SPECIALS:SPECIALS_STD;
+  $('#modal').innerHTML=`<div class="modal" role="dialog" aria-modal="true" aria-labelledby="spT" onclick="if(event.target===this)closeModal()"><div class="box spbox"><h2 id="spT">Special hands</h2>
+    <p class="spnote">${cla?'Canasta League list':'Standard list'} (change it in Settings, Table rules). A special hand is exactly 14 cards, right after you draw, before your team has melded. No 3s except in the Straight. Suits don't matter. Lay it down instead of discarding: it ends the hand and scores the points below.</p>
+    ${list.map(([n,p])=>{const [d,ex,x]=SPECIAL_INFO[n]||['','',''];return `<div class="sprow"><div class="sphead"><b>${n}</b><span>${p.toLocaleString()}</span></div><p>${d}${x?` <b>${x}</b>`:''}</p>${ex?`<div class="spex">${ex.split(' · ').map(g=>`<span>${g.split(' ').map(r=>`<i class="${r==='2'||r==='Jo'?'w':''}">${r}</i>`).join('')}</span>`).join('')}</div>`:''}</div>`}).join('')}
+    <div class="mrow"><button class="btn gold" id="mClose">Close</button></div></div></div>`;
+  $('#mClose').onclick=closeModal;$('#mClose').focus({preventScroll:true});$('#modal .box').scrollTop=0}
+$('#bSpecial').onclick=showSpecials;
 function showRules(){
   const R={...CR_DEF,...(settings.canastaRules||{})};
   const seg=(k,label,desc,opts)=>`<div class="crow"><div><b>${label}</b><span>${desc}</span></div><div class="cseg" role="group" aria-label="${label}">${opts.map(([v,l])=>`<button class="${String(R[k])===String(v)?'on':''}" data-cr="${k}" data-v="${v}" aria-pressed="${String(R[k])===String(v)}">${l}</button>`).join('')}</div></div>`;
