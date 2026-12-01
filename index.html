@@ -1084,6 +1084,14 @@ body.in-room #btnMP{border-color:rgba(236,198,109,.7);color:var(--gold-hi)}
   body.table-view .seat-left .orack .exps,body.table-view .seat-right .orack .exps{flex-direction:column;flex-wrap:nowrap;width:auto;margin:0;padding:3px;gap:4px;border-radius:8px;align-self:center}
   body.table-view .seat-left .orack .exps.ledge-empty,body.table-view .seat-right .orack .exps.ledge-empty{display:none}
   body.table-view .seat-left .orack .exp,body.table-view .seat-right .orack .exp{flex-direction:column;gap:1px}
+  /* exposed sets: as big as the rack's width and height allow (the hidden tiles beside them get narrower to make room),
+     never smaller than before. --ne is how many tiles are showing, --ng how many groups. */
+  body.table-view .seat-left .orack:has(.exps:not(.ledge-empty)),body.table-view .seat-right .orack:has(.exps:not(.ledge-empty)){
+    --ew:max(calc((var(--t) - 2px) / 1.4),min(calc((100cqw - 32px) * .62 / var(--cols)),calc((100cqh - 24px - var(--gc) * 5px - var(--nc) * 1px) / (var(--nc) * 1.4)),56px))}
+  body.table-view .seat-left .orack .exps,body.table-view .seat-right .orack .exps{display:grid;grid-auto-flow:column;grid-template-rows:repeat(var(--rows,1),auto);gap:4px;align-content:center;justify-items:center}
+  body.table-view:has(.seat-left .exps:not(.ledge-empty),.seat-right .exps:not(.ledge-empty)){--sidew:clamp(96px,10.5vw,124px)}
+  body.table-view .seat-left .orack:has(.exps:not(.ledge-empty)) .exps .tile.xs,body.table-view .seat-right .orack:has(.exps:not(.ledge-empty)) .exps .tile.xs{--w:var(--ew)}
+  body.table-view .seat-left .orack:has(.exps:not(.ledge-empty)) .back,body.table-view .seat-right .orack:has(.exps:not(.ledge-empty)) .back{width:max(14px,min(calc(var(--t) * 1.3),calc(100cqw - 28px - var(--ew) * var(--cols) - (var(--cols) - 1) * 4px)))}
   body.table-view .seat-left .plate,body.table-view .seat-right .plate{max-width:100%;flex:none}
   body.table-view .seat-left .pname,body.table-view .seat-right .pname{max-width:calc(var(--sidew) - 16px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
@@ -2629,11 +2637,23 @@ function whyText(r){
 function expHTML(p,size){const fl=p.flowers&&p.flowers.length?`<div class="exp flowers" title="Flowers and seasons">${p.flowers.map(t=>tileHTML(t,size)).join('')}</div>`:'';
   return p.exp.length||fl?`<div class="exps">${p.exp.map(e=>`<div class="exp">${e.tiles.map((t,x)=>e.conc&&(x===0||x===3)?`<div class="tile ${size} back-tile" title="Concealed kong"></div>`:tileHTML(t,size,true)).join('')}</div>`).join('')}${fl}</div>`:''}
 const seatTag=i=>NET.mode==='client'?(NET.tags&&NET.tags[i]||''):(HUMAN[i]?(i===0&&MP()?'Host':'Player'):(MP()?'Bot'+(botLevel(i)!==2?' · '+LEVELS[botLevel(i)]:''):botLevel(i)!==2?LEVELS[botLevel(i)]:''));
+// side racks: how the exposed sets stack (one column, or two when there are a lot), so CSS can size the tiles to fit
+function sideExpVars(p,cols=1){const g=[...p.exp.map(e=>e.tiles.length),...(p.flowers&&p.flowers.length?[p.flowers.length]:[])];
+  cols=Math.min(cols,Math.max(1,g.length));const rows=Math.ceil(g.length/cols)||1;
+  let nc=0,gc=0;for(let c=0;c<cols;c++){const col=g.slice(c*rows,(c+1)*rows);nc=Math.max(nc,col.reduce((a,b)=>a+b,0));gc=Math.max(gc,col.length)}
+  return {cols,rows,nc:Math.max(1,nc),gc:Math.max(1,gc)}}
+const sideExpStyle=v=>`--cols:${v.cols};--rows:${v.rows};--nc:${v.nc};--gc:${v.gc}`;
+// pick one or two columns for a side rack's exposed sets, whichever lets the tiles be bigger (same sums as the CSS)
+function fitSideExp(el,p){const w=el.querySelector('.orack-wrap'),o=el.querySelector('.orack');if(!w||!o||!el.matches('.seat-left,.seat-right'))return;
+  if(!(p.exp.length||(p.flowers&&p.flowers.length)))return;const W=w.clientWidth,H=w.clientHeight;if(!W||!H)return;
+  const size=v=>Math.min((W-32)*.62/v.cols,(H-24-v.gc*5-v.nc)/(v.nc*1.4),56);
+  const one=sideExpVars(p,1),two=sideExpVars(p,2);const best=two.cols===2&&size(two)>size(one)+1?two:one;o.setAttribute('style',sideExpStyle(best))}
 function renderSeat(i){
   const p=players[i],el=$('#seat'+i);const active=turn===i&&phase==='play';
   el.className=`seat seat-${SEATPOS[i]}${active?' turn':''}${active&&step==='discard'&&!callState?' thinking':''}`;
   const body=phase==='over'||godPow('reveal')?`<div class="reveal">${p.hand.map(t=>tileHTML(t,'xs')).join('')}</div>`:`<div class="backs">${p.hand.map(()=>'<i class="back"></i>').join('')}</div>`;
-  el.innerHTML=`<div class="plate"><div class="avatar">${bulletHTML(i)}</div><div class="meta"><div class="pname">${NAMES[i]}</div><div class="pinfo">${dealer===i?'<span class="eastchip">E</span> ':''}${windOf(i)} · ${p.hand.length} tiles${seatTag(i)?`<span class="lvl"> · ${seatTag(i)}</span>`:''}${dead[i]?' · <b style="color:#ff8a80">dead hand</b>':''}</div></div><div class="dots" aria-hidden="true"><i></i><i></i><i></i></div></div><div class="orack-wrap"><div class="orack">${body}${p.exp.length||(p.flowers&&p.flowers.length)?expHTML(p,'xs'):'<div class="exps ledge-empty"></div>'}</div></div>`;
+  el.innerHTML=`<div class="plate"><div class="avatar">${bulletHTML(i)}</div><div class="meta"><div class="pname">${NAMES[i]}</div><div class="pinfo">${dealer===i?'<span class="eastchip">E</span> ':''}${windOf(i)} · ${p.hand.length} tiles${seatTag(i)?`<span class="lvl"> · ${seatTag(i)}</span>`:''}${dead[i]?' · <b style="color:#ff8a80">dead hand</b>':''}</div></div><div class="dots" aria-hidden="true"><i></i><i></i><i></i></div></div><div class="orack-wrap"><div class="orack" style="${sideExpStyle(sideExpVars(p))}">${body}${p.exp.length||(p.flowers&&p.flowers.length)?expHTML(p,'xs'):'<div class="exps ledge-empty"></div>'}</div></div>`;
+  fitSideExp(el,p);
 }
 function renderScores(){
   if(scoreAnim)return;
