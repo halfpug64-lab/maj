@@ -392,12 +392,20 @@ code{background:#efe4c8;padding:1px 5px;border-radius:4px}
 .hrlist.off .setrow{opacity:.5}
 @media(max-width:560px){.setrow{flex-wrap:wrap}.seg{width:100%}.seg button{flex:1}}
 .splash-btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+#splash .splash-btns .btn{min-width:190px}
+.splash-more{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 6px;margin-top:16px}
+.splash-more button{display:inline-flex;align-items:center;gap:7px;background:none;border:0;border-radius:999px;padding:8px 14px;color:var(--muted);font:600 14px/1 var(--body,Inter,sans-serif);cursor:pointer;transition:background .15s,color .15s}
+.splash-more button svg{width:16px;height:16px;opacity:.85}
+body.theme-candy .splash-more button{color:#7a3556}body.theme-candy .splash-more button:hover{background:rgba(255,255,255,.35);color:#5a1e3c}
+@media(max-width:440px){#splash .splash-btns .btn{min-width:148px;padding:13px 16px}.splash-more{gap:2px}.splash-more button{padding:8px 9px;font-size:13.5px;gap:5px}.splash-more button svg{width:15px;height:15px}}
+.splash-more button:hover,.splash-more button:focus-visible{background:rgba(255,255,255,.08);color:var(--txt,#fff)}
+.splash-more button+button{position:relative}
+.splash-more button+button::before{content:"";position:absolute;left:-4px;top:50%;width:3px;height:3px;border-radius:50%;background:currentColor;opacity:.4;transform:translateY(-50%)}
 
 /* ---------- splash ---------- */
 #splash{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px));
   background:radial-gradient(900px 620px at 50% 38%,rgba(20,52,76,.96),rgba(4,9,14,.985));transition:opacity .6s,visibility .6s}
 #splash.hide{opacity:0;visibility:hidden}
-.whatsnew-link{margin-top:14px;background:none;border:0;color:var(--muted);font:600 14px var(--body,Inter,sans-serif);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:6px 10px}
 #newsbox{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(2,8,14,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:fade .25s}
 #newsbox .newsscroll{overflow:auto;padding:16px 18px 6px;min-height:0}#newsbox .newsfoot{margin:0;padding:10px 18px 16px;border-top:1px solid #e2d5b5}
 #newsbox .newsin{display:flex;flex-direction:column;background:linear-gradient(180deg,var(--paper),var(--paper-2));color:var(--paper-ink);border-radius:22px;padding:7px;max-width:620px;width:100%;max-height:86vh;overflow:hidden;box-shadow:inset 0 0 0 6px var(--paper),inset 0 0 0 7px #d6bb76,0 40px 100px rgba(0,0,0,.6)}
@@ -1549,8 +1557,8 @@ body.table-view .seat-top .plate{flex-wrap:nowrap}body.table-view .plate .pname{
   <div class="splash-tabs" role="tablist" aria-label="Game mode"><button role="tab" id="tabSolo" class="on" aria-selected="true" aria-controls="splashSolo">Solo</button><button role="tab" id="tabMP" aria-selected="false" aria-controls="splashMP">Multiplayer</button></div>
   <div id="splashSolo" role="tabpanel">
     <p class="splash-sub">Play your 2026 card against three computer players.</p>
-    <div class="splash-btns"><button class="btn btn-gold" id="btnStart">Deal me in</button><button class="btn btn-ghost" id="btnResume" hidden>Resume game</button><button class="btn btn-ghost" id="btnHow">How to play</button><button class="btn btn-ghost" id="btnStats">Stats</button></div>
-    <button class="whatsnew-link" id="btnNews" type="button">What's new</button>
+    <div class="splash-btns"><button class="btn btn-gold" id="btnStart">Deal me in</button><button class="btn btn-ghost" id="btnResume" hidden>Resume game</button></div>
+    <div class="splash-more"><button type="button" id="btnHow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.7.3-1 .8-1 1.5V14"/><path d="M12 17h.01"/></svg>How to play</button><button type="button" id="btnStats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Stats</button><button type="button" id="btnNews"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>What's new</button></div>
   </div>
   <div id="splashMP" role="tabpanel" hidden><p class="splash-sub">Play with 1 to 3 friends. Bots fill any empty seats.</p><div id="splashMPForm"></div></div>
   <svg class="splash-skyline" viewBox="0 0 1200 46" preserveAspectRatio="none" aria-hidden="true">
