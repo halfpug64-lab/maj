@@ -223,6 +223,10 @@ body.light .pillc{background:rgba(255,255,255,.6)}
 .sgrid{display:grid;grid-template-columns:1fr auto;gap:4px 16px;font-size:14px}.sgrid b{text-align:right}.sgrid .h{font-weight:800;border-bottom:1px solid #d6c79f;padding-bottom:3px}
 .sgrid .tot{border-top:1px solid #d6c79f;padding-top:4px;font-weight:800}
 .toast{position:fixed;left:50%;top:40%;max-width:min(560px,92vw);text-align:center;line-height:1.3;transform:translate(-50%,-50%);background:rgba(10,10,10,.88);color:#fff;font-weight:800;padding:12px 20px;border-radius:14px;z-index:60;pointer-events:none;animation:tst 1.7s forwards}
+.pnote{position:fixed;left:50%;bottom:calc(190px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:61;max-width:min(560px,92vw);display:flex;align-items:center;gap:12px;
+  background:rgba(10,10,10,.92);color:#fff;font-weight:700;line-height:1.35;padding:12px 12px 12px 18px;border-radius:14px;border:1px solid rgba(236,198,109,.5);box-shadow:0 12px 30px rgba(0,0,0,.45);animation:pn .3s}
+.pnote .btn{flex:none}
+@keyframes pn{from{opacity:0;transform:translate(-50%,10px)}}
 @keyframes tst{0%{opacity:0;transform:translate(-50%,-30%)}12%{opacity:1;transform:translate(-50%,-50%)}80%{opacity:1}100%{opacity:0}}
 .log{font-size:12px;color:var(--muted);text-align:center;min-height:16px}
 @media(max-width:640px){
@@ -405,7 +409,7 @@ const team=i=>i%2;   // seats 0 and 2 (you and your partner) are team 0
 const THREE_PTS=[0,100,300,500,1000];
 const GOAL=8500;
 // Table and house rules (the gear button). A hand keeps the rules it was dealt with; changes count from the next hand.
-const CR_DEF={v:3,open:'pure',wildBase:3,specials:'basic',packOnOpen:true,lastThree:true,deadForBoth:true,barGoOut:true,sevensAces:true};
+const CR_DEF={v:3,open:'pure',wildBase:3,specials:'basic',packOnOpen:true,lastThree:true,deadForBoth:true,barGoOut:true,sevensAces:true,meldUndo:true};
 function CR(){return {...CR_DEF,...(G&&G.rules?G.rules:((typeof settings==='object'&&settings.canastaRules)||{}))}}
 const showSignals=()=>settings.cnSignals!==false,showSuggest=()=>settings.cnSuggest===true,showHint=()=>settings.cnHint===true,showPts=()=>settings.cnPoints!==false;   // helpers (Settings): Suggest and Hint start off, the points bubble on
 const SA=()=>CR().sevensAces;   // the special 7s and Aces rules (on unless the table switches them off)
@@ -479,7 +483,13 @@ function showProblem(e){if(window.__problem){window.__problem((e&&e.message)||St
 
 function toast(m){document.querySelectorAll('.toast').forEach(t=>t.remove());const d=document.createElement('div');d.className='toast';d.textContent=m;
   const c=document.querySelector('#center');const r=c&&c.getBoundingClientRect();if(r&&r.height&&r.bottom>0&&r.top<innerHeight)d.style.top=Math.max(70,Math.min(innerHeight-120,r.top+r.height/2))+'px';
-  document.body.appendChild(d);setTimeout(()=>d.remove(),Math.min(4200,1800+m.length*25))}
+  const ms=Math.min(9000,2200+m.length*45);d.style.animationDuration=ms+'ms';
+  document.body.appendChild(d);setTimeout(()=>d.remove(),ms)}
+// a message that stays put until you tap OK or finish your next turn (for things worth reading properly)
+function note(m){document.querySelectorAll('.pnote').forEach(t=>t.remove());const d=document.createElement('div');d.className='pnote';d.setAttribute('role','status');
+  d.innerHTML='<span></span><button class="btn sm" type="button">OK</button>';d.querySelector('span').textContent=m;d.querySelector('button').onclick=()=>d.remove();
+  document.body.appendChild(d)}
+const clearNote=()=>document.querySelectorAll('.pnote').forEach(t=>t.remove());
 
 // ---- threes: always laid out, with a replacement drawn ----
 // a player may hold one 3 for a Straight until their team melds (you: the house rule; computer players: when close to one)
@@ -765,11 +775,12 @@ function discardCard(i,id){
     return `You can only throw a wild card as your last card, when you go out${canGoOut(t)?': meld everything else first':''}.`}
   if(!G.pile.length&&!out){const swad=x=>isWild(x)||(SA()&&(x.r==='7'||x.r==='A'))||isDead(x.r);
     if(swad(c)&&h.some(x=>!swad(x)))return SA()?'On an empty pile you can\'t throw a Seven, Ace, Wild or Dead card while you have another choice':'On an empty pile you can\'t throw a Wild or Dead card while you have another choice'}
+  if(i===0&&!SIM){G.cp=null;clearNote()}
   const fr=src(i,id);h.splice(h.indexOf(c),1);G.pile.push(c);G.newIds=new Set();fly(c,fr,{dur:380});Sound.flick();
   (G.discHist=G.discHist||[[],[],[],[]])[i].push(c.r);
-  if(SA()&&(c.r==='7'||c.r==='A')&&!teamMeld(t,c.r)&&!SIM){G.sig=G.sig||{};const key=i+':'+c.r;
+  if(SA()&&(c.r==='7'||c.r==='A')&&!teamMeld(t,c.r)&&!teamMeld(1-t,c.r)&&!SIM){G.sig=G.sig||{};const key=i+':'+c.r;
     if(!G.sig[key]){G.sig[key]=true;const word=c.r==='7'?'7s':'Aces',a=c.r==='7'?'a 7':'an Ace';
-      if(i===2&&showSignals())setTimeout(()=>toast(`${NAMES[2]} threw ${a}. That usually means ${NAMES[2]==='You'?'you hold':'they\'re holding'} a pair of ${word}, so your team has ${word} blocked: you don't need to keep yours for that.`),450);
+      if(i===2&&showSignals())setTimeout(()=>note(`${NAMES[2]} threw ${a}. That usually means ${NAMES[2]==='You'?'you hold':'they\'re holding'} a pair of ${word}, so your team has ${word} blocked: you don't need to keep yours for that.`),450);
       else if(i!==0&&showSignals())log(`${NAMES[i]} threw ${a}: they likely hold a pair of ${word}.`)}}
   log(`${NAMES[i]} discarded ${c.r==='JK'?'a joker':c.r+c.s}.`);
   // talon: bonus cards for the player who just made their team's initial meld
@@ -874,6 +885,17 @@ function tablePts(t){if(!G)return 0;const C=canastas(t).length;let v=0;
   for(const m of canastas(t))v+=canastaValue(m)[0];
   if(C!==1)for(const red of [true,false]){const n=G.threes[t].filter(c=>isRed(c)===red).length;if(n)v+=(C===0?-1:1)*THREE_PTS[Math.min(4,n)]}
   const mv=G.melds[t].reduce((a,m)=>a+meldPts(m.cards),0);return v+(C>=1?mv:-mv)}
+// Stats (shown on the home screen's Stats page): one record per hand, shared with the mahjong games' stats
+function cnStats(outSeat,why,special,res,done,winner){try{
+  const K='amj_stats';let st=null;try{st=JSON.parse(localStorage.getItem(K))}catch(e){}
+  if(!st||st.v!==1)st={v:1,american:{played:0,won:0,lost:0,wall:0,wins:[]},hk:{played:0,won:0,lost:0,draw:0,wins:[]}};
+  const c=Object.assign({hands:0,handsWon:0,wentOut:0,partnerOut:0,theyOut:0,stock:0,games:0,gamesWon:0,wins:[]},st.canasta||{});
+  const key=G.statId||(G.statId=Date.now()+'-'+Math.random());if(c.lastKey===key)return;c.lastKey=key;
+  const out=outSeat==null?null:outSeat===0?'you':outSeat===2?'partner':'them';
+  c.hands++;if(out==='you')c.wentOut++;else if(out==='partner')c.partnerOut++;else if(out==='them')c.theyOut++;else if(why!=='out'&&!special)c.stock++;
+  if(done){c.games++;if(winner===0)c.gamesWon++}
+  if(res[0].total>res[1].total){c.handsWon++;c.wins.unshift({d:Date.now(),us:res[0].total,them:res[1].total,canastas:canastas(0).length,out:special?(special.seat===0?'you':special.seat===2?'partner':'them'):out,special:special&&special.t===0?special.name:null,gameWin:!!(done&&winner===0)});if(c.wins.length>300)c.wins.length=300}
+  st.canasta=c;localStorage.setItem(K,JSON.stringify(st))}catch(e){}}
 function endHand(outSeat,why,special){
   if(G.over)return;G.over=true;G.phase='over';
   const res=[0,1].map(t=>scoreTeam(t,outSeat,special));
@@ -883,6 +905,7 @@ function endHand(outSeat,why,special){
   const head=special?`${NAMES[special.seat]} laid down ${special.name}!`:why==='out'?`${NAMES[outSeat]==='You'?'You went':NAMES[outSeat]+' went'} out.`:'The draw pile ran out.';
   const col=t=>res[t].rows.map(([n,v])=>`<span>${n}</span><b>${v>0?'+':''}${v}</b>`).join('');
   const winner=done?(dream?team(special.seat):score[0]===score[1]?-1:score[0]>score[1]?0:1):null;
+  if(!SIM)cnStats(outSeat,why,special,res,done,winner);
   $('#modal').innerHTML=`<div class="modal" role="dialog" aria-modal="true"><div class="box"><h2>${done?(winner===0?'You win the game!':winner===1?'They win the game':'It\'s a tie'):'Hand over'}</h2>
     <p>${head}</p>
     <h3>You and ${NAMES[2]}</h3><div class="sgrid">${col(0)}<span class="tot">Hand total</span><b class="tot">${res[0].total}</b></div>
@@ -1027,7 +1050,7 @@ function rankDiscards(i){
   const cnt=r=>h.filter(c=>c.r===r).length;
   const rate=c=>{let s=cnt(c.r)*3;const ours=teamMeld(t,c.r);if(ours&&ours.cards.length<7)s+=5;if(SA()&&(c.r==='7'||c.r==='A'))s+=2;
     if(SA()&&(c.r==='7'||c.r==='A')&&!ours&&cnt(c.r)>=3&&(riskyStart(i,c.r,cnt(c.r))||(G.prep&&G.prep[i])||canGoOut(t)||canGoOut(opp)))s-=cnt(c.r)*3+30;   // holding three or more costs 1,500: shed them first
-    if(SA()&&(c.r==='7'||c.r==='A')&&!ours&&G.sig&&G.sig[((i+2)%4)+':'+c.r])s-=6;   // partner signalled a pair: ours aren't needed to block
+    if(SA()&&(c.r==='7'||c.r==='A')&&!ours&&!teamMeld(opp,c.r)&&G.sig&&G.sig[((i+2)%4)+':'+c.r])s-=6;   // partner signalled a pair: ours aren't needed to block (a meld of that rank on the table cancels the signal)
     if(SA()&&(c.r==='7'||c.r==='A')&&!ours&&cnt(c.r)<3&&canGoOut(t)&&riskyStart(i,c.r,cnt(c.r)+1))s-=10;
     if(isDead(c.r))s-=8;const theirs=teamMeld(opp,c.r);if(theirs&&theirs.cards.length>=5)s-=6;if(theirs&&theirs.cards.length<5)s+=6;
     // feeding the pack: the bigger the pile, the more it matters whether the next player could hold a pair of this rank
@@ -1076,6 +1099,13 @@ function myTurn(){return G&&!G.over&&G.turn===0}
 function selCards(){return [...sel].map(id=>G.hands[0].find(c=>c.id===id)).filter(Boolean)}
 function act(fn){const e=fn();if(e){toast(e);return false}sel.clear();G.hint=null;render();return true}
 // ---- Undo: takes back your last move (draw, pack, meld, discard...) and anything the others did after it ----
+// Undo melds: the table as it was when your melding started this turn (after your draw or pickup). Not in the rulebook,
+// where melds stay down, so it's a table-rule switch. Going out promises (asking your partner) are kept.
+function meldCheckpoint(){if(G&&!G.over&&G.turn===0&&G.phase==='play'&&!G.cp&&!SIM)G.cp=JSON.stringify({g:{...G,newIds:[],cp:null},staged})}
+function meldsChanged(){if(!G.cp)return false;const o=JSON.parse(G.cp).g;return JSON.stringify(o.melds)!==JSON.stringify(G.melds)||o.hands[0].length!==G.hands[0].length||JSON.stringify(o.threes)!==JSON.stringify(G.threes)}
+function undoMelds(){if(!G.cp||!myTurn()||G.phase!=='play')return;const o=JSON.parse(G.cp),keep={asked:G.asked,mustOut:G.mustOut,noOut:G.noOut,prep:G.prep,sig:G.sig,warned:G.warned,cp:G.cp};
+  G={...o.g,...keep,newIds:new Set(),dealFx:false,hint:null};staged=[];sel.clear();FX=[];clearNote();
+  document.querySelectorAll('.flyer,.toast').forEach(e=>e.remove());log('You took back your melds from this turn.');Sound.tap();render();saveHand()}
 let undoStack=[];
 const undoOn=()=>settings.undo===true;
 function snap(){if(!undoOn()||!G||G.over)return;undoStack.push(JSON.stringify({g:{...G,newIds:[]},staged,score}));if(undoStack.length>40)undoStack.shift()}
@@ -1227,6 +1257,7 @@ function zoneHTML(t){
 let handHold=false,renderPending=false;   // no redraws while you're dragging a card
 function render(){
   if(handHold){renderPending=true;return}
+  meldCheckpoint();
   if(G&&!G.over&&G.turn===0&&!SIM)saveHand();   // your moves are kept if the page reloads
   $('#scores').innerHTML=`<span class="chip">Us <b>${score[0]}</b></span><span class="chip">Them <b>${score[1]}</b></span>`;
   if(!G){return}
@@ -1263,6 +1294,7 @@ function render(){
   // like Swap for Joker in mahjong: select your 3 and the button appears
   if(myTurn()&&selCards().some(isThree))acts+=`<button class="btn gold" id="aLay3" title="Set the 3 out on the table and draw a replacement">Lay down 3</button>`;
   if(undoOn()&&undoStack.length&&!G.over)acts+=`<button class="btn sm" id="aUndo" title="Take back your last move">↶ Undo</button>`;
+  else if(CR().meldUndo&&myTurn()&&G.phase==='play'&&meldsChanged())acts+=`<button class="btn sm" id="aUndoMelds" title="Put this turn's melds back in your hand (before you discard)">↶ Undo melds</button>`;
   if(myTurn()&&showHint())acts+=`<button class="btn sm" id="aHint" title="What should I do?">💡 Hint</button>`;
   const stagedIds=new Set(staged.flatMap(g=>g.cards.map(c=>c.id)));
   const shown=h.filter(c=>!stagedIds.has(c.id));
@@ -1302,7 +1334,7 @@ function render(){
     toast(`${t===0?'Your team':'They'} made a canasta! ${canastaValue(m)[1]} · ${canastaValue(m)[0]}`)}
   const ban=$('#center .banner .st');if(ban&&ban.textContent!==lastBanner){lastBanner=ban.textContent;ban.parentElement.classList.add('swap')}
   if(G.hint!=null){const e=document.querySelector(`#hand [data-id="${G.hint}"]`);if(e)e.classList.add('hint')}
-  b('aDraw',doDraw);b('aPack',doPack);b('aHint',doHint);b('aAsk',askPartner);b('aLay3',layHeldThree);b('aUnstage',unstage);b('aSuggest',doSuggest);b('aMeld',doMeld);b('aDiscard',doDiscard);b('aSpecial',doSpecial);b('aEnd',doEnd);b('aNext',newHand);b('aOpen',doOpen);b('aUndo',doUndo);b('aSort',resortHand);b('aClear',()=>{sel.clear();render()});b('aDesel',()=>{sel.clear();render()});document.querySelectorAll('[data-stg]').forEach(e=>e.onclick=()=>stagedTap(+e.dataset.stg));
+  b('aUndoMelds',undoMelds);b('aDraw',doDraw);b('aPack',doPack);b('aHint',doHint);b('aAsk',askPartner);b('aLay3',layHeldThree);b('aUnstage',unstage);b('aSuggest',doSuggest);b('aMeld',doMeld);b('aDiscard',doDiscard);b('aSpecial',doSpecial);b('aEnd',doEnd);b('aNext',newHand);b('aOpen',doOpen);b('aUndo',doUndo);b('aSort',resortHand);b('aClear',()=>{sel.clear();render()});b('aDesel',()=>{sel.clear();render()});document.querySelectorAll('[data-stg]').forEach(e=>e.onclick=()=>stagedTap(+e.dataset.stg));
 }
 let lastBanner='';let lastW=innerWidth,lastH=innerHeight;addEventListener('resize',()=>{const tv=document.body.classList.contains('tv');if(G&&(Math.abs(innerWidth-lastW)>8||(tv&&Math.abs(innerHeight-lastH)>40))){lastW=innerWidth;lastH=innerHeight;render()}});
 
@@ -1346,6 +1378,7 @@ function showRules(){
     ${tog('deadForBoth','Closed ranks are dead for both teams','When off, a team can keep melding a rank the other team closed.')}
     ${tog('lastThree','A 3 as the last card ends the hand','Drawing a 3 as the very last card ends the hand at once (it counts 5 against).')}
     ${tog('sevensAces','Special 7s and Aces rules','On: 7s never take wild cards, Aces take them only in the first meld, natural Aces or 7s canastas score 2,500, an unfinished 7s meld or an unfinished Aces meld with no wild cards costs 2,500 (an Aces meld with a wild card is an ordinary mixed meld: no penalty), and holding three or more 7s or Aces at the end costs 1,500. Off: 7s and Aces play like any other rank.')}
+    ${tog('meldUndo','Undo melds before you discard','Not in the rulebook (melds normally stay down). Lets you put this turn\'s melds back in your hand until you discard.')}
     ${tog('barGoOut','No going out with an unfinished 7s or Aces meld','Your team can\'t go out while it has a 7s meld or an Aces meld with no wild cards under seven cards.')}
     <h3>Party mode</h3>
     ${godOn()?`<div class="crow"><div><b>Canasta Admin is on</b><span>Control who gets what, the draw pile, the discard pile and the computer players. It turns itself off when the page reloads.</span></div><div class="mrow" style="margin:0"><button class="btn gold sm" id="gOpen">Open</button><button class="btn sm" id="gOff">Turn off</button></div></div>`

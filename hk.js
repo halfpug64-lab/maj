@@ -435,6 +435,7 @@ function hkSettle(j,from,r,ctx={}){
     if(liable!=null&&liable!==j){const tot=pay[j];pay=[0,0,0,0];pay[j]=tot;pay[liable]=-tot}}
   for(let q=0;q<4;q++)scores[q]+=pay[q];
   hkHist(j,from,r,pay,note);
+  if(typeof statsRecord==='function')statsRecord('hk',gid,st=>{st.played++;if(j===0){st.won++;st.wins.unshift({d:Date.now(),faan:r.faan,items:r.items.map(x=>[x[0],x[1]]),how:r.bonus?'bonus':from==null?'self':'discard',from:from==null?null:NAMES[from],pts:pay[0],limit:!!r.limit})}else st.lost++});
   hkDecideKeep(j===dealer);hkSaveProgress();
   log(`${NAMES[j]} won with ${r.faan} faan${r.raw>r.faan?' (capped)':''}.`);
   if(j===0){Sound.fanfare();confetti();toast('Mah Jongg!','big')}else{Sound.sad();toast(`${NAMES[j]}: Mah Jongg`)}
@@ -447,7 +448,7 @@ function hkEastNote(){return hkMatchOver?'':hkKeep?`${dealer===0?'You stay':NAME
 function hkMatchHTML(){if(!hkMatchOver)return '';const order=[0,1,2,3].sort((a,b)=>scores[b]-scores[a]);
   return `<div class="matchend"><h3>That's the match: all four rounds played</h3><ol>${order.map(q=>`<li>${NAMES[q]} <b>${scores[q]}</b></li>`).join('')}</ol></div>`}
 function hkDrawGame(){
-  phase='over';callState=null;hkHist(null,null,null,[0,0,0,0]);hkDecideKeep(true);if(NET.mode==='host')later(()=>netBroadcast({t:'modal',kind:'hkdraw'}),400);hkSaveProgress();log(`The wall is empty. Drawn hand: no one pays${hkKeep?' and East keeps the deal':''}.`);Sound.sad();render();
+  phase='over';callState=null;hkHist(null,null,null,[0,0,0,0]);if(typeof statsRecord==='function')statsRecord('hk',gid,st=>{st.played++;st.draw++});hkDecideKeep(true);if(NET.mode==='host')later(()=>netBroadcast({t:'modal',kind:'hkdraw'}),400);hkSaveProgress();log(`The wall is empty. Drawn hand: no one pays${hkKeep?' and East keeps the deal':''}.`);Sound.sad();render();
   openModal(`<h2>Drawn hand</h2><p>The wall ran out before anyone won, so no points change hands. ${hkEastNote()}</p>${hkMatchHTML()}
    <div class="mrow">${NET.mode==='client'?`<span class="waitnote">Waiting for ${esc(NAMES[NET.hostView]||'the host')} to deal</span>`:`<button class="btn btn-gold" onclick="newGame()">${hkMatchOver?'New match':'Next hand'}</button>`}${canUndo()?'<button class="btn btn-ghost" onclick="undoMove()">Undo</button>':''}<button class="btn btn-ghost" onclick="hkShowHistory()">Score history</button><button class="btn btn-ghost" onclick="closeModal()">Look at the table</button></div>`);
 }
