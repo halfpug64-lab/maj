@@ -77,6 +77,7 @@ button{font-family:inherit}
 .topbar::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:.55}
 .bar-in{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;max-width:1380px;margin:0 auto;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px))}
 .brand{display:flex;align-items:center;gap:12px}
+.brand>div:not(.emblem){min-width:0}.brand.notitle>div:not(.emblem){display:none}.brand .emblem{flex:none}.brand.notitle{flex:none}
 .emblem{position:relative;width:48px;height:42px;flex:none}
 .emblem .tile{position:absolute;--w:24px}
 .emblem .tile:first-child{left:2px;top:4px;transform:rotate(-11deg)}
@@ -2993,7 +2994,7 @@ function godAvail(k){if(godDrawFor!=null)return godSources(k,{area:'h',seat:godD
 // whose draw each tile on top of the pile would be, if nobody calls
 function godDrawOrder(n){if(phase!=='charleston'&&phase!=='play')return[];let s=phase==='charleston'?dealer:callState?callState.i:turn;const out=[];
   for(let x=0;x<n;x++){s=nextAlive(s);out.push(s)}return out}
-function syncGodBtn(){const b=$('#btnGod');if(b)b.hidden=!godOn()}
+function syncGodBtn(){const b=$('#btnGod');if(b)b.hidden=!godOn();try{fitTop()}catch(e){}}
 function showGod(){if(!godOn()){toast(NET.mode==='client'?'Only works in solo or when you host':'Party mode is off');return}
   pauseGame();godSel=null;closeHands();openModal(`<div id="god">${godHTML()}</div>`);bindGod()}
 function godRefresh(){const g=$('#god');if(!g)return;const box=$('#modal .box'),y=box?box.scrollTop:0;g.innerHTML=godHTML();bindGod();if(box)box.scrollTop=y;render()}
@@ -3774,8 +3775,11 @@ function fitMeRow(){const a=document.querySelector('.me>.actions'),bub=document.
   const ar=a.getBoundingClientRect();if(!ar.width)return;
   if(bub){const br=bub.getBoundingClientRect();if(br.right>ar.left-10)bub.style.maxWidth=Math.max(70,ar.left-10-br.left)+'px'}
   if(srt&&srt.getBoundingClientRect().left<ar.right+10)srt.classList.add('tight')}
-{const r0=render;render=function(){const v=r0.apply(this,arguments);try{fitMeRow()}catch(e){}return v}}
-addEventListener('resize',()=>requestAnimationFrame(()=>{try{fitMeRow()}catch(e){}}));
+// top bar: when the scores and buttons leave too little room for the title, show just the logo instead of letting things overlap
+function fitTop(){const br=document.querySelector('.topbar .brand'),h=br&&br.querySelector('h1');if(!h)return;
+  br.classList.remove('notitle');if(h.scrollWidth>h.clientWidth+1)br.classList.add('notitle')}
+{const r0=render;render=function(){const v=r0.apply(this,arguments);try{fitMeRow();fitTop()}catch(e){}return v}}
+addEventListener('resize',()=>requestAnimationFrame(()=>{try{fitMeRow();fitTop()}catch(e){}}));
 // a problem the player can see and send a screenshot of, instead of a button that silently does nothing
 let problemShown=false;
 function showProblem(e){if(window.__problem){window.__problem((e&&e.message)||String(e));return}if(problemShown)return;problemShown=true;const m=(e&&(e.message||e.reason&&e.reason.message||e.reason))||String(e);
