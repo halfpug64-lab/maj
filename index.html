@@ -214,6 +214,7 @@ h1{font-family:var(--display);font-weight:400;font-size:22px;letter-spacing:1.5p
 .me-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .turnpill{background:var(--gold);color:#2b1d02;font-weight:800;font-size:10.5px;letter-spacing:.14em;padding:4px 10px;border-radius:999px;box-shadow:0 0 18px rgba(236,198,109,.5)}
 .sortbtns{margin-left:auto;display:flex;gap:6px}
+.sortbtns.tight .sl{display:none}
 @media(pointer:coarse){.sortbtns .btn{min-height:36px;padding:6px 14px}}
 @media(max-height:500px){.rack .tile.sel{transform:translateY(-8px)!important}}
 #stars .faanref{max-height:min(52vh,460px);overflow-y:auto;padding-right:4px;scrollbar-width:thin}
@@ -3765,6 +3766,16 @@ $('#btnCard').onclick=()=>GAME==='hk'?hkShowRules():showCard('view');
 $('#btnHelp').onclick=()=>GAME==='hk'?hkShowRules():showHelp();
 $('#btnNew').onclick=askNew;
 $('#btnStart').onclick=startFromSplash;
+// Table view on wide screens: Discard/Undo float centered over your rack's top row. Keep the suggestion bubble
+// from running underneath them on the left, and shorten the sort buttons if they'd run into them on the right.
+function fitMeRow(){const a=document.querySelector('.me>.actions'),bub=document.querySelector('.me-head .bubbles'),srt=document.querySelector('.me-head .sortbtns');
+  if(!a)return;if(bub)bub.style.maxWidth='';if(srt)srt.classList.remove('tight');
+  if(!document.body.classList.contains('table-view')||getComputedStyle(a).position!=='absolute')return;
+  const ar=a.getBoundingClientRect();if(!ar.width)return;
+  if(bub){const br=bub.getBoundingClientRect();if(br.right>ar.left-10)bub.style.maxWidth=Math.max(70,ar.left-10-br.left)+'px'}
+  if(srt&&srt.getBoundingClientRect().left<ar.right+10)srt.classList.add('tight')}
+{const r0=render;render=function(){const v=r0.apply(this,arguments);try{fitMeRow()}catch(e){}return v}}
+addEventListener('resize',()=>requestAnimationFrame(()=>{try{fitMeRow()}catch(e){}}));
 // a problem the player can see and send a screenshot of, instead of a button that silently does nothing
 let problemShown=false;
 function showProblem(e){if(window.__problem){window.__problem((e&&e.message)||String(e));return}if(problemShown)return;problemShown=true;const m=(e&&(e.message||e.reason&&e.reason.message||e.reason))||String(e);
