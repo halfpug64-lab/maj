@@ -2562,8 +2562,8 @@ const STATS_KEY='amj_stats';
 function statsBlank(){return {v:1,american:{played:0,won:0,lost:0,wall:0,wins:[]},hk:{played:0,won:0,lost:0,draw:0,wins:[]},
   canasta:{hands:0,handsWon:0,wentOut:0,partnerOut:0,theyOut:0,stock:0,games:0,gamesWon:0,wins:[]}}}
 function statsLoad(){try{const v=JSON.parse(localStorage.getItem(STATS_KEY));if(v&&v.v===1){const b=statsBlank();for(const k in b)if(typeof b[k]==='object')v[k]={...b[k],...(v[k]||{})};return v}}catch(e){}return statsBlank()}
-let statsLast=null;
-function statsRecord(game,key,fn){if(NET.mode==='client')return;try{const st=statsLoad();
+let statsLast=null,godHandGid=-1;   // godHandGid: a hand where Admin mode was on at some point (it doesn't count)
+function statsRecord(game,key,fn){if(NET.mode==='client'||godOn()||godHandGid===gid)return;try{const st=statsLoad();
   if(statsLast&&statsLast.game===game&&statsLast.key===key)st[game]=JSON.parse(statsLast.before);
   const before=JSON.stringify(st[game]);fn(st[game]);if(st[game].wins.length>300)st[game].wins.length=300;
   statsLast={game,key,before};localStorage.setItem(STATS_KEY,JSON.stringify(st))}catch(e){}}
@@ -3878,7 +3878,7 @@ function fitMeRow(){const a=document.querySelector('.me>.actions'),bub=document.
 // top bar: when the scores and buttons leave too little room for the title, show just the logo instead of letting things overlap
 function fitTop(){const br=document.querySelector('.topbar .brand'),h=br&&br.querySelector('h1');if(!h)return;
   br.classList.remove('notitle');if(h.scrollWidth>h.clientWidth+1)br.classList.add('notitle')}
-{const r0=render;render=function(){const v=r0.apply(this,arguments);try{fitMeRow();fitTop()}catch(e){}return v}}
+{const r0=render;render=function(){const v=r0.apply(this,arguments);try{if(godOn())godHandGid=gid;fitMeRow();fitTop()}catch(e){}return v}}
 addEventListener('resize',()=>requestAnimationFrame(()=>{try{fitMeRow();fitTop()}catch(e){}}));
 // a problem the player can see and send a screenshot of, instead of a button that silently does nothing
 let problemShown=false;

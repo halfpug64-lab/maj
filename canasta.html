@@ -897,7 +897,7 @@ function tablePts(t){if(!G)return 0;const C=canastas(t).length;let v=0;
   if(C!==1)for(const red of [true,false]){const n=G.threes[t].filter(c=>isRed(c)===red).length;if(n)v+=(C===0?-1:1)*THREE_PTS[Math.min(4,n)]}
   const mv=G.melds[t].reduce((a,m)=>a+meldPts(m.cards),0);return v+(C>=1?mv:-mv)}
 // Stats (shown on the home screen's Stats page): one record per hand, shared with the mahjong games' stats
-function cnStats(outSeat,why,special,res,done,winner){try{
+function cnStats(outSeat,why,special,res,done,winner){if(godOn()||G.godUsed)return;try{   // hands played with Admin mode on don't count
   const K='amj_stats';let st=null;try{st=JSON.parse(localStorage.getItem(K))}catch(e){}
   if(!st||st.v!==1)st={v:1,american:{played:0,won:0,lost:0,wall:0,wins:[]},hk:{played:0,won:0,lost:0,draw:0,wins:[]}};
   const c=Object.assign({hands:0,handsWon:0,wentOut:0,partnerOut:0,theyOut:0,stock:0,games:0,gamesWon:0,wins:[]},st.canasta||{});
@@ -1268,7 +1268,7 @@ function zoneHTML(t){
 let handHold=false,renderPending=false;   // no redraws while you're dragging a card
 function render(){
   if(handHold){renderPending=true;return}
-  meldCheckpoint();
+  meldCheckpoint();if(G&&godOn())G.godUsed=true;
   if(G&&!G.over&&G.turn===0&&!SIM)saveHand();   // your moves are kept if the page reloads
   $('#scores').innerHTML=`<span class="chip">Us <b>${score[0]}</b></span><span class="chip">Them <b>${score[1]}</b></span>`;
   if(!G){return}
