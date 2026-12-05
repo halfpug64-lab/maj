@@ -4,7 +4,7 @@
 // Bump VERSION on every deploy so phones pick up the new files and old copies get cleared.
 // Scripts with ?v= in their address (hk.js) are not listed here: the install reads them out of the pages below,
 // so the saved copy is always the exact address the page asks for and the two numbers can't drift apart.
-const VERSION='v59';
+const VERSION='v60';
 const CACHE='amj-'+VERSION;
 const FILES=[
   './',

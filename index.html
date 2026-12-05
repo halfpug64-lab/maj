@@ -1519,6 +1519,18 @@ body.table-view .seat-top .plate{flex-wrap:nowrap}body.table-view .plate .pname{
   body.table-view .tools{gap:3px;margin-left:auto}
   body.table-view .tools .btn{padding:5px}
 }
+/* regular phones on their side (under 500 points tall): the home screen is squeezed so every button fits without scrolling */
+@media (orientation:landscape) and (max-height:500px){
+  body #splash{padding-top:calc(env(safe-area-inset-top,0px) + 10px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 10px);justify-content:center;justify-content:safe center;overflow-y:auto}
+  #splash .fan{display:none}
+  #splash .splash-title{font-size:clamp(28px,5vw,42px)}
+  #splash .splash-tag{margin:6px 0 12px}
+  #splash .gamepick{margin-bottom:10px}#splash .gamepick button{min-height:0;padding-top:7px;padding-bottom:7px}
+  #splash .splash-tabs{margin-bottom:8px}
+  #splash .splash-sub{margin-bottom:12px}
+  #splash .btn{padding:10px 26px}
+  #splash .splash-more{margin-top:8px}
+}
 </style>
 <script>
 // Some iPads and phones (iPhone Duo) leave a strip beside the page, by the side status bar, that only shows the page's background.
