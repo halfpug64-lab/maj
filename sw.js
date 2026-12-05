@@ -1,8 +1,10 @@
 // Offline support for the installed app (and the website).
 // The page itself is fetched fresh whenever there's a connection, so updates always reach players;
 // the saved copy is only used offline. Tiles, fonts and scripts load from the saved copy and refresh in the background.
-// Bump VERSION when files are added or removed so old copies get cleared.
-const VERSION='v58';
+// Bump VERSION on every deploy so phones pick up the new files and old copies get cleared.
+// Scripts with ?v= in their address (hk.js) are not listed here: the install reads them out of the pages below,
+// so the saved copy is always the exact address the page asks for and the two numbers can't drift apart.
+const VERSION='v59';
 const CACHE='amj-'+VERSION;
 const FILES=[
   './',
@@ -11,7 +13,6 @@ const FILES=[
   'icons/icon-512.png',
   'icons/maskable-512.png',
   'index.html',
-  'hk.js?v='+VERSION.slice(1),
   'canasta.html',
   'manifest.webmanifest',
   'tiles/arctic/0.webp',
@@ -396,8 +397,18 @@ async function saveFonts(c){
     await Promise.all(keep.map(f=>fetch(f,{mode:'cors'}).then(r=>r.ok?c.put(f,r):0).catch(()=>0)));
   }catch(err){}}
 }
+const PAGES=['index.html','canasta.html'];
+// every same-origin script a page loads with ?v= (for example hk.js?v=59), read from the copies just saved
+async function versionedScripts(c){
+  const found=new Set();
+  for(const p of PAGES){const res=await c.match(p);if(!res)continue;const html=await res.text();
+    html.replace(/<script[^>]*\ssrc=["']([^"':]+\.js\?v=[^"']+)["']/gi,(m,src)=>{found.add(src)});}
+  return [...found];
+}
 self.addEventListener('install',e=>{
-  e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES).then(()=>saveFonts(c))).then(()=>self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)
+    .then(()=>versionedScripts(c)).then(list=>c.addAll(list.map(u=>new Request(u,{cache:'reload'}))))
+    .then(()=>saveFonts(c))).then(()=>self.skipWaiting()));
 });
 self.addEventListener('activate',e=>{
   e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('amj-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));

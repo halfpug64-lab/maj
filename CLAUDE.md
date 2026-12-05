@@ -3,8 +3,9 @@
 Browser games: American Mah Jongg and Chinese mahjong (`index.html` + `hk.js`) and American Canasta (`canasta.html`).
 Live at https://halfpug64-lab.github.io/maj/ (GitHub Pages builds the working branch).
 Bump `VERSION` in `sw.js` on every deploy so phones pick up the new files. When `hk.js` changes, also bump the
-`hk.js?v=` number in `index.html` to match `VERSION` (the offline cache serves `?v=` scripts instantly, so the number is what
-keeps the page and its script in step).
+`hk.js?v=` number in `index.html` (use the new `VERSION` number by habit). The offline cache serves `?v=` scripts instantly,
+so that number is what keeps the page and its script in step. `index.html` is the only place that names it: `sw.js`
+reads every `?v=` script out of the saved pages at install, so don't list them in `FILES`.
 
 **Home screen buttons must always be clickable.** Decorations on the start screen (`.splash-skyline` and friends) must have
 `pointer-events:none`: a skyline drawn over the buttons once made "Deal me in" dead in the Paris and NYC themes.
