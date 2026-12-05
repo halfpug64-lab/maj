@@ -2,6 +2,13 @@
 <html lang="en">
 <head>
 <script>
+// iPhone: let the game's sounds play even with the silent switch on (Settings: Sound in silent mode).
+// 'playback' is how music apps play; 'ambient' (the default) follows the silent switch and mixes with other apps' music.
+window.__audioMode=function(on){try{if(navigator.audioSession)navigator.audioSession.type=on?'playback':'ambient'}catch(e){}};
+(function(){var on=true;try{var st=JSON.parse(localStorage.getItem('amj_settings'))||{};on=st.silentSound!==false}catch(e){}window.__audioMode(on)})();
+</script>
+
+<script>
 // Taps that come before the game has finished loading aren't lost: the button shows it's loading, and the tap
 // goes through as soon as the game is ready. Also: window.__repair() clears the saved offline copy and reloads.
 (function(){
@@ -3308,6 +3315,7 @@ function showSettings(tab){
    ${swRow('s_undo','Undo button',GAME==='hk'?'Shows an Undo button that takes back your last move: a discard, a call, a kong or Mah Jongg.':'Shows an Undo button that takes back your last move: a discard, a call, a Joker swap, a Charleston pass or vote, or Mah Jongg. Everything the other players did after it is taken back too. Press it again to go further back. Solo games only.',settings.undo)}
    ${swRow('s_dbl','Double-tap to discard','Tap a selected tile again to throw it. When off, tapping it again just deselects it.',settings.dblDiscard)}
    ${swRow('s_sound','Sound effects','Tile clicks, calls and the Mah Jongg fanfare.',Sound.on)}
+   ${swRow('s_silent','Sound in silent mode','On iPhone and iPad, play the game\'s sounds even when the silent switch is on. Like a music app, this can pause music playing in another app. Turn off to follow the silent switch.',settings.silentSound!==false)}
    ${GAME==='hk'?'':swRow('s_hints','Best hands panel','Suggests which hands on the card your tiles fit.',showHints)}
    <div class="setrow"><span class="st"><b>Starting seat</b><span class="d">Your seat in the first game. After that, East moves one seat to the right every game. Takes effect on the next new game.</span></span>
      <span class="seg" role="group" aria-label="Starting seat">${WIND.map((w,i)=>`<button class="${settings.startWind===i?'on':''}" data-wind="${i}" aria-pressed="${settings.startWind===i}">${w}</button>`).join('')}</span></div>
@@ -3357,6 +3365,7 @@ function showSettings(tab){
   on('s_dbl',v=>settings.dblDiscard=v);on('s_thnames',v=>{settings.themeNames=v;applyNames()});
   document.querySelectorAll('[data-bname]').forEach(e=>e.oninput=()=>{const n=Array.isArray(settings.botNames)?settings.botNames.slice(0,3):['','',''];n[+e.dataset.bname]=e.value;settings.botNames=n;saveSettings();applyNames();render()});on('s_undo',v=>settings.undo=v);
   on('s_topbub',v=>settings.topBubble=v);
+  on('s_silent',v=>{settings.silentSound=v;saveSettings();window.__audioMode&&window.__audioMode(v);if(v&&Sound.on){Sound.init();Sound.chime()}});
   on('s_sound',v=>{Sound.on=v;try{localStorage.setItem('amj_sound',v?'on':'off')}catch(e){}renderSoundBtn();if(v){Sound.init();Sound.chime()}});
   on('s_hints',v=>setHints(v));
   $('#s_save').onchange=e=>{
