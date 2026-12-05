@@ -49,5 +49,6 @@ clock would cover. Also check `document.documentElement.scrollWidth === innerWid
 
 **Automated layout check.** `node tests/layout-check.js` runs all of the above in Playwright (Duo closed and open
 with the fake 84px side bar, a regular iPhone both ways, an iPad both ways, every home screen theme, and the top bar in
-each game). Add `--only=duo` to test some sizes, `--shots` to save screenshots to `tests/shots/`. It also runs on GitHub
+each game, plus each mahjong game mid-hand in Table view and Fit to screen: hands cut off with "…", discards that need
+scrolling, opponents' exposures past their name card, boxes that scroll sideways). Add `--only=duo` to test some sizes, `--shots` to save screenshots to `tests/shots/`. It also runs on GitHub
 Actions on every push that touches the pages.

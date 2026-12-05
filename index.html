@@ -1531,6 +1531,66 @@ body.table-view .seat-top .plate{flex-wrap:nowrap}body.table-view .plate .pname{
   #splash .btn{padding:10px 26px}
   #splash .splash-more{margin-top:8px}
 }
+/* ================= In-game readability fixes ================= */
+/* Hand bubbles (starred hands and the Top suggestion): never cut a hand off with "…". A long hand wraps onto a second
+   line, breaking only between groups, so every number stays readable without opening the bubble. */
+.bubble{max-width:100%}
+.bhead{max-width:100%;text-align:left}
+body.table-view .bhead{max-width:100%}
+.bhead .hpat,body.table-view .bhead .hpat{flex:0 1 auto;min-width:0;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:normal;word-break:keep-all;line-height:1.35}
+.bhead .hpat>span{white-space:nowrap}
+.bhead .bk,.bhead .pill{flex:none}
+/* Tall phones held upright have the room: list the hand bubbles one under another instead of off the side of the screen */
+@media (max-width:900px) and (orientation:portrait) and (min-height:721px){
+  body.table-view .me-head .bubbles{flex-wrap:wrap;overflow-x:visible}
+}
+/* Where the bubbles still sit in one sideways-scrolling row (short and sideways screens), keep the next bubble peeking in
+   from the edge so it's clear there are more to swipe to */
+.bubbles:has(.bubble+.bubble)>.bubble{max-width:calc(100% - 40px)}
+@media (max-width:900px) and (orientation:portrait) and (min-height:721px){body.table-view .me-head .bubbles:has(.bubble+.bubble)>.bubble{max-width:100%}}
+/* the hints list sat 4px wider than its panel, which made it scroll sideways */
+.hintlist{margin:0 -10px;padding:0 10px;overflow-x:hidden}
+/* Fit to screen on phones: the three opponents share one row of slim name cards, so the discards get the room
+   instead of a strip one tile tall */
+@media (max-width:560px),(max-width:900px) and (max-height:720px){
+  body:not(.table-view):not(.scroll-layout) .felt{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"left top right" "pool pool pool";grid-template-rows:auto minmax(0,1fr)}
+  body:not(.table-view):not(.scroll-layout) .seat{padding:4px 6px;display:flex;flex-direction:column;align-items:center}
+  body:not(.table-view):not(.scroll-layout) .seat .plate{gap:5px;max-width:100%}
+  body:not(.table-view):not(.scroll-layout) .seat .avatar,body:not(.table-view):not(.scroll-layout) .seat .avatar .bullet{width:22px;height:22px;font-size:10px}
+  body:not(.table-view):not(.scroll-layout) .seat .pname{font-size:12px}
+  body:not(.table-view):not(.scroll-layout) .seat .pinfo{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body:not(.table-view):not(.scroll-layout) .seat .exps{justify-content:center;margin-top:3px}
+  body:not(.table-view):not(.scroll-layout) .seat .exps .tile.xs{--w:13px}
+  body:not(.table-view):not(.scroll-layout) .banner{margin-bottom:4px}
+  body:not(.table-view):not(.scroll-layout) .banner .sub{display:none}
+  body:not(.table-view):not(.scroll-layout) .dir{display:none}
+  body:not(.table-view):not(.scroll-layout) .status{font-size:15px}
+  body:not(.table-view):not(.scroll-layout) .wallmeter{margin-top:4px}
+}
+/* short phones: the banner on the table already says whose turn it is, so the rack's own "Your turn" pill makes way for
+   the sort buttons (one row instead of two). The red DEAD HAND pill always stays. */
+@media (max-width:900px) and (max-height:720px){body:not(.scroll-layout) .turnpill:not([style]){display:none}body:not(.scroll-layout) .turnpill[style]{display:inline-block}}
+/* Table view on short narrow phones (iPhone Duo closed): an opponent's exposures sit beside their name only while they
+   fit there; once they don't, they drop under the name instead of being cut off at the card's edge */
+@media (max-width:560px) and (max-height:720px){
+  body.table-view .seat-top,body.table-view .seat-left,body.table-view .seat-right{flex-wrap:wrap;row-gap:2px}
+  body.table-view .seat .orack-wrap{flex:0 1 auto;max-width:100%}
+  body.table-view .seat .orack .exps{width:auto;max-width:100%}
+}
+/* Chinese rules: the faan list's long lines wrap instead of making the box scroll sideways */
+.faanlist{grid-template-columns:minmax(0,max-content) max-content}
+/* discards that would need scrolling get smaller tiles instead (fitDiscards() sets --fit) */
+.discards.fitted .tile.sm,body.table-view .pool>.discards.fitted .tile.sm,body .wallsq .wallin .discards.fitted .tile.sm{--w:var(--fit)!important}
+.discards.fitted{gap:3px}
+/* Small phones (iPhone Duo closed, regular iPhones): the top bar needs these in every screen layout, not only Table view */
+@media (max-width:480px){
+  .bar-in{flex-wrap:nowrap;column-gap:4px;padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px))}
+  .brand{display:none}
+  .scores{margin-left:0;gap:2px;flex:0 1 auto;min-width:0}
+  .chip{padding:1px 4px 1px 1px;gap:2px}
+  .tools{gap:3px;margin-left:auto}
+  .tools .btn{padding:5px}
+}
 </style>
 <script>
 // Some iPads and phones (iPhone Duo) leave a strip beside the page, by the side status bar, that only shows the page's background.
@@ -3935,8 +3995,20 @@ function fitMeRow(){const a=document.querySelector('.me>.actions'),bub=document.
 // top bar: when the scores and buttons leave too little room for the title, show just the logo instead of letting things overlap
 function fitTop(){const br=document.querySelector('.topbar .brand'),h=br&&br.querySelector('h1');if(!h)return;
   br.classList.remove('notitle');if(h.scrollWidth>h.clientWidth+1)br.classList.add('notitle')}
-{const r0=render;render=function(){const v=r0.apply(this,arguments);try{if(godOn())godHandGid=gid;fitMeRow();fitTop()}catch(e){}return v}}
-addEventListener('resize',()=>requestAnimationFrame(()=>{try{fitMeRow();fitTop()}catch(e){}}));
+// discards: when they'd overflow their box (and need scrolling to see the oldest), shrink the tiles until they all show
+function fitDiscards(){
+  for(const d of document.querySelectorAll('.discards')){
+    if(!d.classList.contains('fitted')&&!d.style.getPropertyValue('--fit')&&d.scrollHeight<=d.clientHeight+1)continue;
+    d.classList.remove('fitted');d.style.removeProperty('--fit');
+    if(document.body.classList.contains('scroll-layout')||!d.clientHeight||d.scrollHeight<=d.clientHeight+1)continue;
+    const t=d.querySelector('.tile.sm');if(!t)continue;
+    let hi=t.offsetWidth,lo=14;d.classList.add('fitted');
+    while(hi-lo>1){const m=(hi+lo)>>1;d.style.setProperty('--fit',m+'px');if(d.scrollHeight<=d.clientHeight+1)lo=m;else hi=m}
+    d.style.setProperty('--fit',lo+'px');
+  }
+}
+{const r0=render;render=function(){const v=r0.apply(this,arguments);try{if(godOn())godHandGid=gid;fitMeRow();fitTop();fitDiscards()}catch(e){}return v}}
+addEventListener('resize',()=>requestAnimationFrame(()=>{try{fitMeRow();fitTop();fitDiscards()}catch(e){}}));
 // a problem the player can see and send a screenshot of, instead of a button that silently does nothing
 let problemShown=false;
 function showProblem(e){if(window.__problem){window.__problem((e&&e.message)||String(e));return}if(problemShown)return;problemShown=true;const m=(e&&(e.message||e.reason&&e.reason.message||e.reason))||String(e);
@@ -4011,27 +4083,17 @@ function unblockSplash(){const sp=$('#splash');if(!sp||sp.classList.contains('hi
       const blk=t.closest('#splash svg')||t;blk.style.pointerEvents='none'}}}
 setTimeout(unblockSplash,300);addEventListener('resize',()=>setTimeout(unblockSplash,200));
 // ================= What's new: shows once after an update, and from the link on the home screen =================
-const NEWS_ID='2026-12-01b';
+const NEWS_ID='2026-12-05a';
 const NEWS=[
  ['Everyone',[
-  ['Stats','A new Stats button on the home screen. Every hand you finish is counted: wins, how you won, your best hands, and a list of every win. One tab per game.'],
-  ['iPhone Duo','The games fit the folded screen without zooming out, fill the screen edge to edge, and keep clear of the clock on the side.'],
-  ['Top bar','When space is tight, the title tucks away (the logo stays) instead of the scores sliding over it.'],
-  ['If something breaks','A red box says what went wrong instead of buttons quietly doing nothing.']]],
+  ['Easier to see','Fixed layout problems all over the game screens. Nothing is cut off with "..." anymore, and nothing hides behind a scroll on the phone, the Duo or an iPad.'],
+  ['Discards','When the pile gets big, the tiles shrink a little so you can see every discard at once instead of scrolling the table.'],
+  ['Fit to screen','On phones the three other players share one slim row, so the table has room. The top bar no longer runs off the side on an iPhone (which made the whole page zoom out).']]],
  ['American Mah Jongg',[
-  ['The card','Boxes along the top for each category: tap one to see just those hands. Below, each category is a banner you tap to open. Starred hands get their own box.'],
-  ['Your rack','Discard and Undo no longer cover the suggested hand, and the sort buttons shorten when they need the room.']]],
+  ['Suggested hands','The Top suggestion and your starred hands show every number. A long hand wraps onto a second line instead of getting cut off, and when the bubbles sit in a row the next one peeks in from the edge so you know to swipe.'],
+  ['Other players','On the folded Duo, their exposures drop under their name once they run out of room, instead of getting cut off.']]],
  ['Chinese Mahjong',[
-  ['Wins on','When you\'re one tile from Mah Jong, a bubble by your rack shows the tiles that win and the faan each is worth (grayed out when they\'re all gone). On your turn, tap a tile to see what you\'d win on after throwing it. Switch it off in Settings.'],
-  ['Side racks','The tiles other players have shown are much bigger, using one or two columns to fit.']]],
- ['American Canasta',[
-  ['Now in Beta','Canasta has moved up from Alpha: the rules, the computer players and the layout are in good shape. Keep telling me anything that looks wrong.'],
-  ['Special hands','A new button at the top lists every special hand, what it takes, what it\'s worth, and an example. The Canasta League list (eleven hands, including the Dream Hands) is now the default.'],
-  ['Undo melds','Took the wrong cards? Put this turn\'s melds back in your hand before you discard. Not in the rulebook, so you can switch it off in Table rules.'],
-  ['Points this hand','Next to each team\'s score: what the team has on the table this hand.'],
-  ['Table view','Meld cards shrink to fit, so you never scroll to see them.'],
-  ['Partner signals','When a partner throws a 7 or an Ace, it means they hold a pair. Computer partners now read and send this signal. The message about it stays until you tap OK, shows once per hand, and can be turned off in Helpers. With a meld of that rank on the table it means nothing, so there\'s no message.'],
-  ['Also','A sound button in the top bar, and in Admin a replaced card keeps its spot in your hand.']]]];
+  ['Scoring rules','The faan list in How to play fits the screen instead of scrolling sideways.']]]];
 function showNews(){const old=document.getElementById('newsbox');if(old)old.remove();
   const d=document.createElement('div');d.id='newsbox';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','newsT');
   d.innerHTML=`<div class="newsin"><div class="newsscroll"><h2 id="newsT">What's new</h2><p class="newsdate">December 2026</p>${NEWS.map(([g,items])=>`<h3>${g}</h3><ul>${items.map(([t,x])=>`<li><b>${t}.</b> ${x}</li>`).join('')}</ul>`).join('')}

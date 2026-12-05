@@ -18,6 +18,10 @@
 //   - checks nothing tappable sits under the clock (the top-right 84 x 110 corner) when there's a side bar
 //   - checks the page is never wider than the screen (iOS would zoom the whole page out)
 //   - fails on any script error the page throws
+//   - plays into the middle of an American and a Chinese hand (55 discards, two exposures for each opponent, the two
+//     longest hands on the card starred) in Table view and in Fit to screen, then fails if a hand pattern is cut off,
+//     the discards need scrolling to see, an opponent's exposures run past their name card, the page scrolls when the
+//     layout should fit the screen, or The Card, How to play or Settings scrolls sideways
 // Exits 1 if anything fails.
 
 const http = require('http');
@@ -67,9 +71,9 @@ function serve() {
 }
 
 // Runs in the page. Checks the buttons under `scope` and the page width.
-function inspect({ scope, clock }) {
+function inspect({ scope, clock, width }) {
   const problems = [], warnings = [];
-  const W = innerWidth, H = innerHeight;
+  const W = Math.min(innerWidth, width), H = innerHeight;   // a phone widens the page to fit anything too wide: use the real screen width
   const sw = document.documentElement.scrollWidth;
   if (sw > W) problems.push(`page is ${sw}px wide on a ${W}px screen (iOS would zoom out)`);
   const root = document.querySelector(scope);
@@ -100,17 +104,47 @@ function inspect({ scope, clock }) {
   return { problems, warnings, checked };
 }
 
+// Runs in the page mid-hand. Things a player would have to tap, scroll or squint to see.
+function inspectGame({ fit, width }) {
+  const problems = [], warnings = [];
+  // On a phone the browser widens the page to fit anything too wide (iOS zooms out), so compare with the real screen width
+  const W = Math.min(innerWidth, width), H = innerHeight, de = document.documentElement;
+  if (de.scrollWidth > W) problems.push(`page is ${de.scrollWidth}px wide on a ${W}px screen (iOS would zoom out)`);
+  // Fit to screen and Table view promise no page scrolling. Phones held sideways (under 560 tall) let Fit to screen scroll on purpose.
+  if (fit && de.scrollHeight > H + 2) problems.push(`page scrolls (${de.scrollHeight}px tall on a ${H}px screen) in a layout that should fit`);
+  for (const el of document.querySelectorAll('.hpat')) {
+    if (!el.offsetWidth) continue;
+    const box = el.closest('.bubble, .hint') || el.parentElement, r = el.getBoundingClientRect(), b = box.getBoundingClientRect();
+    if (el.scrollWidth > el.clientWidth + 1 || r.right > b.right + 1) problems.push(`hand "${el.textContent.trim()}" is cut off`);
+  }
+  for (const d of document.querySelectorAll('.discards')) {
+    if (!d.offsetWidth || getComputedStyle(d).overflowY === 'visible') continue;
+    // fitDiscards() shrinks the tiles until they fit; at its smallest size (14px) a very full table may still scroll a little
+    if (d.scrollHeight > d.clientHeight + 2) (d.classList.contains('fitted') ? warnings : problems).push(`the discards need scrolling to see (${d.scrollHeight}px of tiles in a ${d.clientHeight}px box${d.classList.contains('fitted') ? ', already at the smallest tile size' : ''})`);
+  }
+  for (const s of document.querySelectorAll('.seat')) {
+    const sr = s.getBoundingClientRect();
+    for (const e of s.querySelectorAll('.exp')) {
+      const r = e.getBoundingClientRect();
+      if (r.width && (r.right > sr.right + 1 || r.left < sr.left - 1 || r.bottom > sr.bottom + 1)) {
+        problems.push(`${s.querySelector('.pname')?.textContent || s.id}'s exposures run past their name card`); break;
+      }
+    }
+  }
+  return { problems, warnings };
+}
+
 async function main() {
   const server = await serve();
   const base = `http://127.0.0.1:${server.address().port}`;
   const browser = await chromium.launch();
-  if (SHOTS) fs.mkdirSync(SHOT_DIR, { recursive: true });
+  fs.mkdirSync(SHOT_DIR, { recursive: true });
   const failures = [], notes = [];
   let total = 0;
 
   const sizes = SIZES.filter(s => s.name.toLowerCase().includes(ONLY));
   for (const size of sizes) {
-    const open = async (url, theme, extraStorage = {}) => {
+    const open = async (url, theme, extraStorage = {}, extraSettings = {}) => {
       const ctx = await browser.newContext({ viewport: { width: size.width, height: size.height }, isMobile: !!size.mobile,
         hasTouch: !!size.mobile, serviceWorkers: 'block' });
       await ctx.addInitScript(([settings, news, extra]) => {
@@ -120,7 +154,7 @@ async function main() {
         localStorage.setItem('amj_settings', JSON.stringify(settings));
         localStorage.setItem('amj_news', news);
         for (const k in extra) localStorage.setItem(k, extra[k]);
-      }, [{ bg: theme, rack: theme, tiles: theme === 'default' ? 'regular' : theme }, NEWS_ID, extraStorage]);
+      }, [{ bg: theme, rack: theme, tiles: theme === 'default' ? 'regular' : theme, ...extraSettings }, NEWS_ID, extraStorage]);
       const page = await ctx.newPage();
       const errors = [];
       page.on('pageerror', e => errors.push(e.message));
@@ -130,14 +164,14 @@ async function main() {
     };
 
     const check = async (what, page, errors, scope) => {
-      const { problems, warnings, checked } = await page.evaluate(inspect, { scope, clock: size.inset ? (size.clock || null) : null });
+      const { problems, warnings, checked } = await page.evaluate(inspect, { scope, clock: size.inset ? (size.clock || null) : null, width: size.width });
       total += checked;
       for (const e of errors) problems.push('script error: ' + e);
       const tag = `${size.name} (${size.width}x${size.height}), ${what}`;
       if (problems.length) failures.push(...problems.map(p => `${tag}: ${p}`));
       notes.push(...warnings.map(p => `${tag}: ${p}`));
       console.log(`${problems.length ? 'FAIL' : warnings.length ? 'warn' : 'ok  '} ${tag} (${checked} buttons)`);
-      if (SHOTS) await page.screenshot({ path: path.join(SHOT_DIR, `${size.name}-${what}`.replace(/[^\w-]+/g, '_') + '.png') });
+      if (SHOTS || problems.length) await page.screenshot({ path: path.join(SHOT_DIR, `${size.name}-${what}`.replace(/[^\w-]+/g, '_') + '.png') });
     };
 
     // Home screen, every theme
@@ -156,6 +190,42 @@ async function main() {
       await check(`${game === 'hk' ? 'Chinese' : 'American'} game top bar`, page, errors, '.bar-in');
       await ctx.close();
     }
+    // Mid-hand, in the two layouts that fit the screen
+    for (const game of ['american', 'hk']) for (const layout of ['table', 'fit']) {
+      const { ctx, page, errors } = await open('index.html', 'default', {}, { layout, game, botSpeed: 'slow' });
+      await page.click('#btnStart');
+      await page.waitForTimeout(3000);
+      await page.evaluate(() => {
+        if (phase === 'charleston') startPlay();
+        for (let i = 0; i < 55 && wall.length; i++) discards.push(wall.pop());
+        for (const i of [1, 2, 3]) for (let k = 0; k < 2; k++) {
+          const t = players[i].hand.splice(0, 3);
+          players[i].exp.push(GAME === 'hk' ? { type: 'pung', tiles: t } : { tiles: t, n: 3, k: t[0].k });
+        }
+        if (GAME !== 'hk') [...HANDS].sort((a, b) => displayPat(b).length - displayPat(a).length).slice(0, 2).forEach(toggleStar);
+        render();
+      });
+      await page.waitForTimeout(600);
+      const what = `${game === 'hk' ? 'Chinese' : 'American'} mid-hand, ${layout === 'fit' ? 'Fit to screen' : 'Table view'}`;
+      const { problems, warnings } = await page.evaluate(inspectGame, { fit: layout === 'table' || size.height >= 560, width: size.width });
+      // The Card / How to play / Settings must not scroll sideways
+      if (layout === 'table') for (const b of ['#btnCard', '#btnHelp', '#btnSettings']) {
+        if (!(await page.$eval(b, e => !!e.offsetWidth).catch(() => false))) continue;
+        await page.click(b); await page.waitForTimeout(500);
+        const wide = await page.evaluate(() => [...document.querySelectorAll('#modal .box, .modal .box')].filter(e => e.offsetWidth && e.scrollWidth > e.clientWidth + 2).map(e => `${e.clientWidth} of ${e.scrollWidth}px`));
+        for (const x of wide) problems.push(`${b} opens a box that scrolls sideways (${x})`);
+        await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+        await page.evaluate(() => document.querySelectorAll('#modal .x, #modal [data-close]').forEach(x => x.click()));
+        await page.waitForTimeout(200);
+      }
+      for (const e of errors) problems.push('script error: ' + e);
+      const tag = `${size.name} (${size.width}x${size.height}), ${what}`;
+      failures.push(...problems.map(p => `${tag}: ${p}`));
+      notes.push(...warnings.map(p => `${tag}: ${p}`));
+      console.log(`${problems.length ? 'FAIL' : warnings.length ? 'warn' : 'ok  '} ${tag}`);
+      if (SHOTS || problems.length) await page.screenshot({ path: path.join(SHOT_DIR, `${size.name}-${what}`.replace(/[^\w-]+/g, '_') + '.png') });
+      await ctx.close();
+    }
     {
       const { ctx, page, errors } = await open('canasta.html?deal=1', 'default');
       await check('Canasta game top bar', page, errors, '.top');
@@ -167,7 +237,7 @@ async function main() {
   server.close();
   console.log(`\nChecked ${total} buttons across ${sizes.length} screen sizes.`);
   if (notes.length) {
-    console.log(`\n${notes.length} warning(s) (still tappable, but partly hidden):`);
+    console.log(`\n${notes.length} warning(s) (still usable, but partly hidden):`);
     for (const n of notes) console.log('  - ' + n);
   }
   if (failures.length) {
