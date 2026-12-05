@@ -45,3 +45,8 @@ clock would cover. Also check `document.documentElement.scrollWidth === innerWid
 
 **If something only breaks on the phone:** pages show load errors in a red box (file and line), and
 `?debug=1` adds a tap tracer (where each tap lands and what it hit).
+
+**Automated layout check.** `node tests/layout-check.js` runs all of the above in Playwright (Duo closed and open
+with the fake 84px side bar, a regular iPhone both ways, an iPad both ways, every home screen theme, and the top bar in
+each game). Add `--only=duo` to test some sizes, `--shots` to save screenshots to `tests/shots/`. It also runs on GitHub
+Actions on every push that touches the pages.

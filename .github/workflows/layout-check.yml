@@ -1,0 +1,23 @@
+name: Layout check (iPhone Duo, phone, iPad)
+
+on:
+  push:
+    paths: ['**.html', '**.js', '**.css', 'tests/**', '.github/workflows/layout-check.yml']
+  workflow_dispatch:
+
+jobs:
+  layout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - run: node tests/layout-check.js --shots
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: layout-screenshots
+          path: tests/shots/
